@@ -7,8 +7,10 @@ import {
   FileText,
   ListPlus,
   MessageCircle,
+  Pencil,
   Printer,
   Trash2,
+  X,
 } from 'lucide-react';
 import { Card, Input, InputGroup, Label, Title } from './shared';
 import { SellerProfileForm } from './SellerProfileForm';
@@ -38,7 +40,7 @@ import {
 
 const ControlsRow = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 86px auto;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.3fr) 82px auto;
   gap: 12px;
   align-items: end;
   margin-bottom: 16px;
@@ -57,7 +59,7 @@ const ControlsRow = styled.div`
     grid-template-columns: minmax(0, 1fr) 96px;
 
     > *:first-child,
-    > button {
+    > *:last-child {
       grid-column: 1 / -1;
       width: 100%;
     }
@@ -65,6 +67,18 @@ const ControlsRow = styled.div`
 
   @media (max-width: 520px) {
     grid-template-columns: 1fr;
+  }
+`;
+
+const FormActionButtons = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  @media (max-width: 760px) {
+    > button:first-child {
+      flex: 1;
+    }
   }
 `;
 
@@ -77,7 +91,8 @@ const AddListButton = styled.button`
   height: 41px;
   border: none;
   border-radius: 10px;
-  background: ${({ theme }) => theme.gradients.button};
+  background: ${({ theme, $saving }) =>
+    $saving ? theme.gradients.success : theme.gradients.button};
   color: ${({ theme }) => theme.colors.white};
   font-size: 0.92rem;
   font-weight: 700;
@@ -88,6 +103,25 @@ const AddListButton = styled.button`
   &:hover {
     transform: translateY(-1px);
     filter: brightness(1.08);
+  }
+`;
+
+const CancelFormButton = styled.button`
+  width: 41px;
+  height: 41px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  background-color: ${({ theme }) => theme.colors.card};
+  color: ${({ theme }) => theme.colors.textLight};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.error};
+    color: ${({ theme }) => theme.colors.error};
   }
 `;
 
@@ -153,7 +187,7 @@ const ListItemRow = styled.div`
   padding: 10px 12px;
   border-radius: 10px;
   background-color: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1.5px solid ${({ theme, $editing }) => ($editing ? theme.colors.primary : theme.colors.border)};
   flex-wrap: wrap;
 `;
 
@@ -165,6 +199,10 @@ const ListItemInfo = styled.div`
   strong {
     font-size: 0.94rem;
     color: ${({ theme }) => theme.colors.text};
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   span {
@@ -173,10 +211,21 @@ const ListItemInfo = styled.div`
   }
 `;
 
+const EditingPill = styled.em`
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: rgba(255, 107, 53, 0.15);
+  color: ${({ theme }) => theme.colors.primary};
+  border: 1px solid rgba(255, 107, 53, 0.38);
+`;
+
 const ListItemRight = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 `;
 
 const SaleBadge = styled.span`
@@ -184,6 +233,24 @@ const SaleBadge = styled.span`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.success};
   font-variant-numeric: tabular-nums;
+`;
+
+const EditBtn = styled.button`
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border)};
+  background-color: ${({ theme }) => theme.colors.card};
+  color: ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.textLight)};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.primary};
+  }
 `;
 
 const RemoveBtn = styled.button`
@@ -527,10 +594,33 @@ export const SalesReport = ({
   sellerProfile = EMPTY_SELLER_PROFILE,
   onChangeSellerProfile,
   onResetSellerProfile,
+  pieceName: controlledPieceName,
+  onPieceNameChange,
+  clientName: controlledClientName,
+  onClientNameChange,
+  pieceQuantity: controlledPieceQuantity,
+  onPieceQuantityChange,
+  editingSaleId = null,
+  onStartEditItem,
+  onSaveEditItem,
+  onCancelEditItem,
 }) => {
-  const [pieceName, setPieceName] = useState('');
-  const [clientName, setClientName] = useState('');
-  const [pieceQuantity, setPieceQuantity] = useState('1');
+  const [localPieceName, setLocalPieceName] = useState('');
+  const [localClientName, setLocalClientName] = useState('');
+  const [localPieceQuantity, setLocalPieceQuantity] = useState('1');
+
+  const pieceName =
+    controlledPieceName !== undefined ? controlledPieceName : localPieceName;
+  const setPieceName = onPieceNameChange || setLocalPieceName;
+
+  const clientName =
+    controlledClientName !== undefined ? controlledClientName : localClientName;
+  const setClientName = onClientNameChange || setLocalClientName;
+
+  const pieceQuantity =
+    controlledPieceQuantity !== undefined ? controlledPieceQuantity : localPieceQuantity;
+  const setPieceQuantity = onPieceQuantityChange || setLocalPieceQuantity;
+
   const [activeTab, setActiveTab] = useState('client');
   const [selectedClientKey, setSelectedClientKey] = useState(null);
   const [sellerFilterKey, setSellerFilterKey] = useState('__all__');
@@ -616,6 +706,13 @@ export const SalesReport = ({
     setSelectedClientKey(getEntryClientKey(entry));
     setPieceName('');
     setPieceQuantity('1');
+  };
+
+  const handleSaveEdit = () => {
+    const updated = onSaveEditItem?.();
+    if (updated) {
+      setSelectedClientKey(getEntryClientKey(updated));
+    }
   };
 
   const handleCopyReport = async (type) => {
@@ -803,10 +900,29 @@ export const SalesReport = ({
           />
         </InputGroup>
 
-        <AddListButton type="button" onClick={handleAddCurrentPiece}>
-          <ListPlus size={18} />
-          Adicionar Peça à Lista
-        </AddListButton>
+        <FormActionButtons>
+          {editingSaleId !== null ? (
+            <>
+              <AddListButton type="button" $saving onClick={handleSaveEdit}>
+                <Check size={18} />
+                Salvar Alterações
+              </AddListButton>
+              <CancelFormButton
+                type="button"
+                aria-label="Cancelar edição"
+                title="Cancelar edição"
+                onClick={onCancelEditItem}
+              >
+                <X size={18} />
+              </CancelFormButton>
+            </>
+          ) : (
+            <AddListButton type="button" onClick={handleAddCurrentPiece}>
+              <ListPlus size={18} />
+              Adicionar Peça à Lista
+            </AddListButton>
+          )}
+        </FormActionButtons>
       </ControlsRow>
 
       {salesList.length > 0 ? (
@@ -828,27 +944,44 @@ export const SalesReport = ({
             </ListHeaderActions>
           </ListHeader>
           <ListItems>
-            {salesList.map((item) => (
-              <ListItemRow key={item.id}>
-                <ListItemInfo>
-                  <strong>{item.name} ({item.quantity}x)</strong>
-                  <span>
-                    Cliente: {getEntryClientLabel(item)} · Unit.: {formatCurrency(item.unitCosts.suggestedPrice)} · {item.printerName}
-                  </span>
-                </ListItemInfo>
-                <ListItemRight>
-                  <SaleBadge>{formatCurrency(item.totals.salePrice)}</SaleBadge>
-                  <RemoveBtn
-                    type="button"
-                    aria-label={`Remover ${item.name} da lista`}
-                    title="Remover da lista"
-                    onClick={() => onRemoveFromList(item.id)}
-                  >
-                    <Trash2 size={15} />
-                  </RemoveBtn>
-                </ListItemRight>
-              </ListItemRow>
-            ))}
+            {salesList.map((item) => {
+              const isEditing = item.id === editingSaleId;
+              return (
+                <ListItemRow key={item.id} $editing={isEditing}>
+                  <ListItemInfo>
+                    <strong>
+                      {item.name} ({item.quantity}x)
+                      {isEditing && <EditingPill>Editando</EditingPill>}
+                    </strong>
+                    <span>
+                      Cliente: {getEntryClientLabel(item)} · Unit.: {formatCurrency(item.unitCosts.suggestedPrice)} · {item.printerName}
+                    </span>
+                  </ListItemInfo>
+                  <ListItemRight>
+                    <SaleBadge>{formatCurrency(item.totals.salePrice)}</SaleBadge>
+                    {onStartEditItem && (
+                      <EditBtn
+                        type="button"
+                        $active={isEditing}
+                        aria-label={`Editar ${item.name}`}
+                        title="Editar todos os campos desta peça"
+                        onClick={() => onStartEditItem(item)}
+                      >
+                        <Pencil size={15} />
+                      </EditBtn>
+                    )}
+                    <RemoveBtn
+                      type="button"
+                      aria-label={`Remover ${item.name} da lista`}
+                      title="Remover da lista"
+                      onClick={() => onRemoveFromList(item.id)}
+                    >
+                      <Trash2 size={15} />
+                    </RemoveBtn>
+                  </ListItemRight>
+                </ListItemRow>
+              );
+            })}
           </ListItems>
         </ListCard>
       ) : (

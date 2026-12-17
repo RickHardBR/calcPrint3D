@@ -185,4 +185,29 @@ describe('salesReport utils', () => {
     expect(csv).toContain('"Maria";"Vaso Espiral"');
     expect(csv).toContain('"João";"Suporte Controle"');
   });
+
+  test('buildSaleEntry preserva IDs de impressora, filamento e tarifa para edição completa', () => {
+    const entry = buildSaleEntry({
+      id: 10,
+      name: 'Engrenagem',
+      clientName: 'Lucas',
+      quantity: 3,
+      printerId: 'kobras1v2combo',
+      printerName: 'Anycubic Kobra S1 V2 Combo (ACE 2 Pro)',
+      powerW: 280,
+      filamentBrandId: 'esun',
+      filamentBrandName: 'Esun',
+      filamentTypeId: 'petg',
+      filamentTypeName: 'PETG',
+      selectedUF: 'SP',
+      selectedDistribuidora: 'ENEL SP',
+      costs: { baseSuggestedPrice: 20, suggestedPrice: 20 },
+    });
+
+    expect(entry.printerId).toBe('kobras1v2combo');
+    expect(entry.filamentBrandId).toBe('esun');
+    expect(entry.filamentTypeId).toBe('petg');
+    expect(entry.selectedUF).toBe('SP');
+    expect(entry.selectedDistribuidora).toBe('ENEL SP');
+  });
 });

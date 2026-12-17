@@ -14,8 +14,8 @@ import {
   loadSellerProfile,
   saveSellerProfile,
 } from './utils/sellerProfile';
-import { getEntryClientKey } from './utils/salesReport';
-import { Printer, Box, Clock, Zap, DollarSign, Sun, Moon } from 'lucide-react';
+import { buildSaleEntry, getEntryClientKey } from './utils/salesReport';
+import { Printer, Box, Clock, Zap, DollarSign, Sun, Moon, Pencil, Check, X } from 'lucide-react';
 
 const UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
@@ -127,6 +127,93 @@ const Intro = styled.p`
   border-radius: 12px;
 `;
 
+const EditModeBanner = styled.div`
+  position: sticky;
+  top: 76px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background-color: ${({ theme }) => theme.colors.surface};
+  border: 1.5px solid ${({ theme }) => theme.colors.primary};
+  box-shadow: ${({ theme }) => theme.shadow};
+`;
+
+const EditBannerInfo = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+
+  svg {
+    color: ${({ theme }) => theme.colors.primary};
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.94rem;
+    color: ${({ theme }) => theme.colors.text};
+  }
+
+  span {
+    display: block;
+    font-size: 0.8rem;
+    color: ${({ theme }) => theme.colors.textLight};
+    margin-top: 2px;
+  }
+`;
+
+const EditBannerActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+`;
+
+const SaveEditBannerBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 9px;
+  background: ${({ theme }) => theme.gradients.success};
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+`;
+
+const CancelEditBannerBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background-color: ${({ theme }) => theme.colors.card};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  color: ${({ theme }) => theme.colors.textLight};
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.error};
+    color: ${({ theme }) => theme.colors.error};
+  }
+`;
+
 const Footer = styled.footer`
   text-align: center;
   padding-top: 24px;
@@ -171,6 +258,15 @@ function App() {
   ]);
   const [salesList, setSalesList] = useState(getInitialSalesList);
   const [sellerProfile, setSellerProfile] = useState(loadSellerProfile);
+  const [pieceName, setPieceName] = useState('');
+  const [clientName, setClientName] = useState('');
+  const [pieceQuantity, setPieceQuantity] = useState('1');
+  const [editingSaleId, setEditingSaleId] = useState(null);
+
+  const editingSaleItem = useMemo(
+    () => salesList.find((item) => item.id === editingSaleId) || null,
+    [salesList, editingSaleId]
+  );
 
   const activeTheme = themeMode === 'light' ? lightTheme : darkTheme;
 
@@ -257,19 +353,36 @@ function App() {
       persistSalesList(next);
       return next;
     });
+    if (editingSaleId === id) {
+      setEditingSaleId(null);
+      setPieceName('');
+      setPieceQuantity('1');
+    }
   };
 
   const handleClearSalesList = () => {
     setSalesList([]);
     persistSalesList([]);
+    if (editingSaleId !== null) {
+      setEditingSaleId(null);
+      setPieceName('');
+      setPieceQuantity('1');
+    }
   };
 
   const handleRemoveClientSales = (clientKey) => {
+    const editingBeingRemoved =
+      editingSaleItem && getEntryClientKey(editingSaleItem) === clientKey;
     setSalesList((prev) => {
       const next = prev.filter((item) => getEntryClientKey(item) !== clientKey);
       persistSalesList(next);
       return next;
     });
+    if (editingBeingRemoved) {
+      setEditingSaleId(null);
+      setPieceName('');
+      setPieceQuantity('1');
+    }
   };
 
   const handleChangeSellerProfile = (updates) => {
@@ -339,14 +452,19 @@ function App() {
     const typeObj = filamentTypes.find((t) => t.id === filamentType);
 
     return {
+      printerId: selectedPrinter,
       printerName: printerObj?.name || 'Personalizada',
       powerW,
+      filamentBrandId: filamentBrand,
       filamentBrandName: brandObj?.name || 'Outra',
+      filamentTypeId: filamentType,
       filamentTypeName: typeObj?.name || 'PLA',
       filamentPriceKg,
       printWeightGrams,
       printTimeHours,
       printTimeMinutes,
+      selectedUF,
+      selectedDistribuidora,
       energyTariff,
       machineDepreciationRate,
       failureRate,
@@ -363,6 +481,8 @@ function App() {
     printWeightGrams,
     printTimeHours,
     printTimeMinutes,
+    selectedUF,
+    selectedDistribuidora,
     energyTariff,
     machineDepreciationRate,
     failureRate,
@@ -370,6 +490,91 @@ function App() {
     additionalItems,
     costs,
   ]);
+
+  const handleStartEditSaleItem = (item) => {
+    if (!item) return;
+
+    const resolvedPrinterId =
+      item.printerId || printers.find((p) => p.name === item.printerName)?.id || 'custom';
+    const resolvedBrandId =
+      item.filamentBrandId ||
+      filamentBrands.find((b) => b.name === item.filamentBrandName)?.id ||
+      filamentBrands[0].id;
+    const resolvedTypeId =
+      item.filamentTypeId ||
+      filamentTypes.find((t) => t.name === item.filamentTypeName)?.id ||
+      filamentTypes[0].id;
+
+    setSelectedPrinter(resolvedPrinterId);
+    setPowerW(item.powerW ?? '');
+    setFilamentBrand(resolvedBrandId);
+    setFilamentType(resolvedTypeId);
+    setFilamentPriceKg(item.filamentPriceKg ?? 110);
+    setPrintWeightGrams(item.printWeightGrams ? String(item.printWeightGrams) : '');
+    setPrintTimeHours(item.printTimeHours ? String(item.printTimeHours) : '');
+    setPrintTimeMinutes(item.printTimeMinutes ? String(item.printTimeMinutes) : '');
+    setSelectedUF(item.selectedUF || '');
+    setSelectedDistribuidora(item.selectedDistribuidora || '');
+    setEnergyTariff(item.energyTariff ?? 1.15);
+    setMachineDepreciationRate(item.machineDepreciationRate ?? 1.5);
+    setFailureRate(item.failureRate ?? 5);
+    setProfitMargin(item.profitMargin ?? 100);
+
+    if (Array.isArray(item.additionalItems) && item.additionalItems.length > 0) {
+      setAdditionalItems(
+        item.additionalItems.map((ex) => {
+          const id = nextAdditionalId.current;
+          nextAdditionalId.current += 1;
+          return {
+            id,
+            description: ex.description || '',
+            quantity: ex.quantity ? String(ex.quantity) : '',
+            unitPrice: ex.unitPrice ? String(ex.unitPrice) : '',
+          };
+        })
+      );
+    } else {
+      const id = nextAdditionalId.current;
+      nextAdditionalId.current += 1;
+      setAdditionalItems([createEmptyAdditionalItem(id)]);
+    }
+
+    setPieceName(item.name || '');
+    setClientName(item.clientName || '');
+    setPieceQuantity(String(item.quantity || 1));
+    setEditingSaleId(item.id);
+
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleSaveEditSaleItem = () => {
+    if (editingSaleId === null) return null;
+    const updatedEntry = buildSaleEntry({
+      id: editingSaleId,
+      name: pieceName,
+      clientName,
+      quantity: pieceQuantity,
+      ...currentEntryData,
+    });
+
+    setSalesList((prev) => {
+      const next = prev.map((item) => (item.id === editingSaleId ? updatedEntry : item));
+      persistSalesList(next);
+      return next;
+    });
+    setEditingSaleId(null);
+    setPieceName('');
+    setPieceQuantity('1');
+    return updatedEntry;
+  };
+
+  const handleCancelEditSaleItem = () => {
+    setEditingSaleId(null);
+    setPieceName('');
+    setPieceQuantity('1');
+  };
 
   return (
     <ThemeProvider theme={activeTheme}>
@@ -398,6 +603,31 @@ function App() {
           Precifique suas impressões 3D com precisão. Calcule o preço ideal de venda considerando
           filamento, consumo elétrico, desgaste, margem de lucro e itens adicionais.
         </Intro>
+
+        {editingSaleItem && (
+          <EditModeBanner role="region" aria-label="Modo de edição da peça">
+            <EditBannerInfo>
+              <Pencil size={18} />
+              <div>
+                <strong>
+                  Editando peça: &ldquo;{editingSaleItem.name}&rdquo;
+                  {editingSaleItem.clientName ? ` (${editingSaleItem.clientName})` : ''}
+                </strong>
+                <span>Altere qualquer campo abaixo e salve as alterações para atualizar a lista.</span>
+              </div>
+            </EditBannerInfo>
+            <EditBannerActions>
+              <SaveEditBannerBtn type="button" onClick={handleSaveEditSaleItem}>
+                <Check size={16} />
+                Salvar Alterações
+              </SaveEditBannerBtn>
+              <CancelEditBannerBtn type="button" onClick={handleCancelEditSaleItem}>
+                <X size={16} />
+                Cancelar
+              </CancelEditBannerBtn>
+            </EditBannerActions>
+          </EditModeBanner>
+        )}
 
         <Card>
           <Title><Printer size={20} /> Equipamento (Impressora 3D)</Title>
@@ -580,6 +810,17 @@ function App() {
           sellerProfile={sellerProfile}
           onChangeSellerProfile={handleChangeSellerProfile}
           onResetSellerProfile={handleResetSellerProfile}
+          pieceName={pieceName}
+          onPieceNameChange={setPieceName}
+          clientName={clientName}
+          onClientNameChange={setClientName}
+          pieceQuantity={pieceQuantity}
+          onPieceQuantityChange={setPieceQuantity}
+          editingSaleId={editingSaleId}
+          editingSaleItem={editingSaleItem}
+          onStartEditItem={handleStartEditSaleItem}
+          onSaveEditItem={handleSaveEditSaleItem}
+          onCancelEditItem={handleCancelEditSaleItem}
         />
 
         <Footer>

@@ -164,4 +164,56 @@ describe('SalesReport', () => {
     expect(sellerPanel.textContent).toContain('Vaso Espiral');
     expect(sellerPanel.textContent).toContain('Suporte Controle');
   });
+
+  test('dispara edição ao clicar no botão Editar e exibe Salvar/Cancelar no modo edição', () => {
+    const item = buildSaleEntry({
+      id: 1,
+      name: 'Vaso Espiral',
+      clientName: 'Maria',
+      quantity: 1,
+      ...currentEntryData,
+      additionalItems: [],
+      costs: { ...currentEntryData.costs, additionalItemsTotal: 0, suggestedPrice: 23.81 },
+    });
+    const onStartEditItem = vi.fn();
+    const onSaveEditItem = vi.fn(() => item);
+    const onCancelEditItem = vi.fn();
+
+    const { rerender } = renderWithTheme(
+      <SalesReport
+        currentEntryData={currentEntryData}
+        salesList={[item]}
+        onAddToList={vi.fn()}
+        onRemoveFromList={vi.fn()}
+        onClearList={vi.fn()}
+        onStartEditItem={onStartEditItem}
+        onSaveEditItem={onSaveEditItem}
+        onCancelEditItem={onCancelEditItem}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Vaso Espiral' }));
+    expect(onStartEditItem).toHaveBeenCalledWith(item);
+
+    rerender(
+      <SalesReport
+        currentEntryData={currentEntryData}
+        salesList={[item]}
+        onAddToList={vi.fn()}
+        onRemoveFromList={vi.fn()}
+        onClearList={vi.fn()}
+        editingSaleId={1}
+        onStartEditItem={onStartEditItem}
+        onSaveEditItem={onSaveEditItem}
+        onCancelEditItem={onCancelEditItem}
+      />
+    );
+
+    expect(screen.getByText('Editando')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Salvar Alterações/i }));
+    expect(onSaveEditItem).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar edição' }));
+    expect(onCancelEditItem).toHaveBeenCalledTimes(1);
+  });
 });
