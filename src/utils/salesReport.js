@@ -20,6 +20,33 @@ export const formatCurrency = (val) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(val) || 0);
 
 /**
+ * Formata peso em gramas (e exibe o equivalente em kg a partir de 1000 g).
+ */
+export const formatWeight = (grams) => {
+  const g = Math.max(0, Number(grams) || 0);
+  const gFormatted = new Intl.NumberFormat('pt-BR', {
+    maximumFractionDigits: 1,
+  }).format(g);
+
+  if (g >= 1000) {
+    const kg = (g / 1000).toFixed(2).replace('.', ',');
+    return `${gFormatted} g (${kg} kg)`;
+  }
+
+  return `${gFormatted} g`;
+};
+
+/**
+ * Formata uma duração em minutos no formato "Xh YYmin".
+ */
+export const formatPrintDuration = (totalMinutes) => {
+  const mins = Math.round(Math.max(0, Number(totalMinutes) || 0));
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return `${hours}h ${String(rem).padStart(2, '0')}min`;
+};
+
+/**
  * Escapa caracteres especiais HTML para evitar injeção ao montar documento de impressão.
  */
 export const escapeHtml = (str) =>
@@ -188,10 +215,17 @@ export const summarizeSalesEntries = (entries = []) =>
   entries.reduce(
     (acc, entry) => {
       const totals = entry.totals || {};
+      const qty = Number(entry.quantity) || 1;
       const prod = Number(totals.totalProductionCost) || 0;
       const extra = Number(totals.additionalItemsTotal) || 0;
+      const entryWeight = (Number(entry.printWeightGrams) || 0) * qty;
+      const entryMinutes =
+        ((Number(entry.printTimeHours) || 0) * 60 + (Number(entry.printTimeMinutes) || 0)) * qty;
+
       return {
         totalUnits: acc.totalUnits + (Number(entry.quantity) || 0),
+        totalWeightGrams: acc.totalWeightGrams + entryWeight,
+        totalPrintMinutes: acc.totalPrintMinutes + entryMinutes,
         totalFilamentCost: acc.totalFilamentCost + (Number(totals.filamentCost) || 0),
         totalEnergyCost: acc.totalEnergyCost + (Number(totals.energyCost) || 0),
         totalMachineCost: acc.totalMachineCost + (Number(totals.machineCost) || 0),
@@ -204,6 +238,8 @@ export const summarizeSalesEntries = (entries = []) =>
     },
     {
       totalUnits: 0,
+      totalWeightGrams: 0,
+      totalPrintMinutes: 0,
       totalFilamentCost: 0,
       totalEnergyCost: 0,
       totalMachineCost: 0,
@@ -394,6 +430,8 @@ export const generateSellerReportText = ({
 
   lines.push('=== CONSOLIDADO GERAL DA VENDA ===');
   lines.push(`Total de Peças: ${summary.totalUnits}`);
+  lines.push(`Total de Filamento Gasto: ${formatWeight(summary.totalWeightGrams)}`);
+  lines.push(`Total de Horas de Impressão: ${formatPrintDuration(summary.totalPrintMinutes)}`);
   lines.push(`Material: ${formatCurrency(summary.totalFilamentCost)}`);
   lines.push(`Energia: ${formatCurrency(summary.totalEnergyCost)}`);
   lines.push(`Máquina (Depreciação): ${formatCurrency(summary.totalMachineCost)}`);
@@ -435,6 +473,10 @@ export const generateSellerCsv = ({ entries = [], clientName = '', dateStr = '' 
   ];
 
   const rows = entries.map((entry) => {
+    const qty = Number(entry.quantity) || 1;
+    const totalEntryWeight = (Number(entry.printWeightGrams) || 0) * qty;
+    const totalEntryMinutes =
+      ((Number(entry.printTimeHours) || 0) * 60 + (Number(entry.printTimeMinutes) || 0)) * qty;
     const custoGeral = entry.totals.totalProductionCost + entry.totals.additionalItemsTotal;
     return [
       date,
@@ -443,8 +485,8 @@ export const generateSellerCsv = ({ entries = [], clientName = '', dateStr = '' 
       entry.quantity,
       `${entry.printerName} (${entry.powerW} W)`,
       `${entry.filamentBrandName} ${entry.filamentTypeName}`,
-      entry.printWeightGrams,
-      `${entry.printTimeHours}h ${entry.printTimeMinutes}min`,
+      totalEntryWeight,
+      formatPrintDuration(totalEntryMinutes),
       formatDecimal(entry.totals.filamentCost),
       formatDecimal(entry.totals.energyCost),
       formatDecimal(entry.totals.machineCost),
@@ -466,8 +508,8 @@ export const generateSellerCsv = ({ entries = [], clientName = '', dateStr = '' 
     summary.totalUnits,
     '',
     '',
-    '',
-    '',
+    summary.totalWeightGrams,
+    formatPrintDuration(summary.totalPrintMinutes),
     formatDecimal(summary.totalFilamentCost),
     formatDecimal(summary.totalEnergyCost),
     formatDecimal(summary.totalMachineCost),
@@ -546,6 +588,8 @@ export const generatePrintableReportHtml = ({
         <div class="stat"><div class="stat-label">Custo de Produção</div><div class="stat-val blue">${escapeHtml(formatCurrency(summary.totalProductionCost))}</div></div>
         <div class="stat"><div class="stat-label">Itens Adicionais</div><div class="stat-val">${escapeHtml(formatCurrency(summary.totalAdditionalItems))}</div></div>
         <div class="stat"><div class="stat-label">Lucro Líquido Total</div><div class="stat-val orange">${escapeHtml(formatCurrency(summary.totalProfit))}</div></div>
+        <div class="stat"><div class="stat-label">Filamento Gasto</div><div class="stat-val">${escapeHtml(formatWeight(summary.totalWeightGrams))}</div></div>
+        <div class="stat"><div class="stat-label">Tempo de Impressão</div><div class="stat-val">${escapeHtml(formatPrintDuration(summary.totalPrintMinutes))}</div></div>
       </div>
       <table>
         <thead>
@@ -686,7 +730,7 @@ export const generatePrintableReportHtml = ({
     .report-sub { font-size: 13px; color: #475569; margin-top: 2px; }
     .seller-meta { font-size: 12px; color: #64748b; margin-top: 3px; }
     .meta { text-align: right; font-size: 13px; color: #475569; }
-    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
     .stat { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; background: #f8fafc; }
     .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; font-weight: 600; }
     .stat-val { font-size: 17px; font-weight: 800; margin-top: 4px; color: #0f172a; }

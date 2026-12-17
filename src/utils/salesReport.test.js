@@ -45,6 +45,8 @@ describe('salesReport utils', () => {
     const summary = summarizeSalesEntries([sampleEntry]);
 
     expect(summary.totalUnits).toBe(2);
+    expect(summary.totalWeightGrams).toBe(200);
+    expect(summary.totalPrintMinutes).toBe(300);
     expect(summary.totalFilamentCost).toBeCloseTo(22, 2);
     expect(summary.totalAdditionalItems).toBeCloseTo(6, 2);
     expect(summary.totalSalePrice).toBeCloseTo(71.36, 2);
@@ -99,15 +101,21 @@ describe('salesReport utils', () => {
     });
 
     expect(text).toContain('Relatório Interno do Vendedor');
+    expect(text).toContain('Total de Filamento Gasto: 200 g');
+    expect(text).toContain('Total de Horas de Impressão: 5h 00min');
     expect(text).toContain('Material:');
     expect(text).toContain('Energia:');
     expect(text).toContain('Parafuso M3');
     expect(text).toContain('Lucro Líquido Total:');
 
     expect(csv).toContain('Custo Material (R$)');
-    expect(csv).toContain('TOTAL GERAL');
+    expect(csv).toContain('"TOTAL GERAL";"2";"";"";"200";"5h 00min"');
 
     expect(html).toContain('Custo de Produção');
+    expect(html).toContain('Filamento Gasto');
+    expect(html).toContain('200 g');
+    expect(html).toContain('Tempo de Impressão');
+    expect(html).toContain('5h 00min');
     expect(html).toContain('Lucro Líquido Total');
   });
 

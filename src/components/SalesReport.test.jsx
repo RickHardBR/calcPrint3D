@@ -64,6 +64,10 @@ describe('SalesReport', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Relatório do Vendedor/i }));
 
     expect(screen.getByText('Custo de Produção')).toBeDefined();
+    expect(screen.getByText('Filamento Gasto')).toBeDefined();
+    expect(screen.getByText('70 g')).toBeDefined();
+    expect(screen.getByText('Tempo Total de Impressão')).toBeDefined();
+    expect(screen.getByText('2h 00min')).toBeDefined();
     expect(screen.getByText('Lucro Líquido Total')).toBeDefined();
     expect(screen.getByText(/Material/i)).toBeDefined();
   });

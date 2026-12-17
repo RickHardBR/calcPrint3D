@@ -18,6 +18,8 @@ import {
   buildSaleEntry,
   copyTextToClipboard,
   formatCurrency,
+  formatPrintDuration,
+  formatWeight,
   generateClientReportText,
   generatePrintableReportHtml,
   generateSellerCsv,
@@ -1177,6 +1179,14 @@ export const SalesReport = ({
             <SellerStat>
               <span>Itens Adicionais</span>
               <strong>{formatCurrency(sellerSummary.totalAdditionalItems)}</strong>
+            </SellerStat>
+            <SellerStat>
+              <span>Filamento Gasto</span>
+              <strong>{formatWeight(sellerSummary.totalWeightGrams)}</strong>
+            </SellerStat>
+            <SellerStat>
+              <span>Tempo Total de Impressão</span>
+              <strong>{formatPrintDuration(sellerSummary.totalPrintMinutes)}</strong>
             </SellerStat>
             <SellerStat $accent="primary">
               <span>Lucro Líquido Total</span>
