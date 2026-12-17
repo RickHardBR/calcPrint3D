@@ -600,6 +600,7 @@ export const generatePrintableReportHtml = ({
   clientName = '',
   dateStr = '',
   sellerProfile = {},
+  attachmentImage = null,
 }) => {
   const summary = summarizeSalesEntries(entries);
   const date = escapeHtml(dateStr || new Date().toLocaleDateString('pt-BR'));
@@ -767,6 +768,15 @@ export const generatePrintableReportHtml = ({
     ? `<div class="brand-title">${escapeHtml(brandName)}</div>`
     : '<div class="brand-title">Fênix <em>Calc - 3D</em></div>';
 
+  const safeAttachmentUrl = isSafeImageDataUrl(attachmentImage?.dataUrl)
+    ? attachmentImage.dataUrl
+    : '';
+  const attachmentClass =
+    attachmentImage?.fitMode === 'new-page' ? 'new-page' : 'fit-page';
+  const attachmentHtml = safeAttachmentUrl
+    ? `<div class="attachment-section ${attachmentClass}"><img src="${safeAttachmentUrl}" alt="Imagem anexada ao relatório" /></div>`
+    : '';
+
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -805,6 +815,10 @@ export const generatePrintableReportHtml = ({
     .total-box span { font-size: 16px; font-weight: 600; }
     .total-box strong { font-size: 24px; font-weight: 800; }
     .notes-box { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12.5px; color: #334155; }
+    .attachment-section { margin-top: 20px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+    .attachment-section.fit-page img { max-width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .attachment-section.new-page { page-break-before: always; break-before: page; margin-top: 0; padding-top: 8px; }
+    .attachment-section.new-page img { max-width: 100%; max-height: 92vh; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; }
     @media print { body { padding: 12px; } }
   </style>
 </head>
@@ -825,6 +839,7 @@ export const generatePrintableReportHtml = ({
     </div>
   </div>
   ${bodyContent}
+  ${attachmentHtml}
 </body>
 </html>`;
 };

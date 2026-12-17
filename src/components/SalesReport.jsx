@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Card, Input, InputGroup, Label, Title } from './shared';
 import { SellerProfileForm } from './SellerProfileForm';
+import { PrintImageModal } from './PrintImageModal';
 import {
   buildSaleEntry,
   copyTextToClipboard,
@@ -638,6 +639,7 @@ export const SalesReport = ({
   const [sellerFilterKey, setSellerFilterKey] = useState('__all__');
   const [copiedTab, setCopiedTab] = useState(null);
   const [actionNotice, setActionNotice] = useState('');
+  const [printModalType, setPrintModalType] = useState(null);
   const copyTimerRef = useRef(null);
 
   useEffect(() => {
@@ -816,7 +818,7 @@ export const SalesReport = ({
     }
   };
 
-  const handlePrintReport = (type) => {
+  const handlePrintReport = (type, attachmentImage = null) => {
     setActionNotice('');
     const isSeller = type === 'seller';
     const html = generatePrintableReportHtml({
@@ -825,6 +827,7 @@ export const SalesReport = ({
       clientName: isSeller ? sellerClientName : activeClientName,
       dateStr: new Date().toLocaleDateString('pt-BR'),
       sellerProfile,
+      attachmentImage,
     });
 
     const win = window.open('', '_blank', 'width=960,height=720');
@@ -837,7 +840,19 @@ export const SalesReport = ({
     win.document.write(html);
     win.document.close();
     win.focus();
-    win.print();
+
+    if (attachmentImage?.dataUrl) {
+      let printed = false;
+      const triggerPrint = () => {
+        if (printed) return;
+        printed = true;
+        win.print();
+      };
+      win.onload = triggerPrint;
+      setTimeout(triggerPrint, 350);
+    } else {
+      win.print();
+    }
   };
 
   const handleExportCsv = () => {
@@ -1169,7 +1184,7 @@ export const SalesReport = ({
               <MessageCircle size={16} />
               Enviar no WhatsApp
             </ReportActionBtn>
-            <ReportActionBtn type="button" onClick={() => handlePrintReport('client')}>
+            <ReportActionBtn type="button" onClick={() => setPrintModalType('client')}>
               <Printer size={16} />
               Imprimir / Salvar PDF
             </ReportActionBtn>
@@ -1286,7 +1301,7 @@ export const SalesReport = ({
               {copiedTab === 'seller' ? <Check size={16} /> : <Copy size={16} />}
               {copiedTab === 'seller' ? 'Copiado!' : 'Copiar Relatório Completo'}
             </ReportActionBtn>
-            <ReportActionBtn type="button" onClick={() => handlePrintReport('seller')}>
+            <ReportActionBtn type="button" onClick={() => setPrintModalType('seller')}>
               <Printer size={16} />
               Imprimir / Salvar PDF
             </ReportActionBtn>
@@ -1299,6 +1314,19 @@ export const SalesReport = ({
       )}
 
       {actionNotice && <Notice role="status">{actionNotice}</Notice>}
+
+      {printModalType && (
+        <PrintImageModal
+          isOpen
+          reportType={printModalType}
+          onClose={() => setPrintModalType(null)}
+          onConfirm={(attachment) => {
+            const targetType = printModalType;
+            setPrintModalType(null);
+            handlePrintReport(targetType, attachment);
+          }}
+        />
+      )}
     </Card>
   );
 };

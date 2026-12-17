@@ -225,4 +225,38 @@ describe('salesReport utils', () => {
     expect(entry.selectedUF).toBe('SP');
     expect(entry.selectedDistribuidora).toBe('ENEL SP');
   });
+
+  test('generatePrintableReportHtml inclui imagem anexada nos modos fit e new-page', () => {
+    const dataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+    const htmlFit = generatePrintableReportHtml({
+      type: 'client',
+      entries: [sampleEntry],
+      clientName: 'Maria',
+      dateStr: '17/12/2026',
+      attachmentImage: { dataUrl, fitMode: 'fit' },
+    });
+    expect(htmlFit).toContain('class="attachment-section fit-page"');
+    expect(htmlFit).toContain(dataUrl);
+
+    const htmlNewPage = generatePrintableReportHtml({
+      type: 'seller',
+      entries: [sampleEntry],
+      clientName: 'Maria',
+      dateStr: '17/12/2026',
+      attachmentImage: { dataUrl, fitMode: 'new-page' },
+    });
+    expect(htmlNewPage).toContain('class="attachment-section new-page"');
+    expect(htmlNewPage).toContain(dataUrl);
+
+    const htmlNoImg = generatePrintableReportHtml({
+      type: 'client',
+      entries: [sampleEntry],
+      clientName: 'Maria',
+      dateStr: '17/12/2026',
+      attachmentImage: null,
+    });
+    expect(htmlNoImg).not.toContain('class="attachment-section');
+  });
 });
