@@ -72,6 +72,8 @@ describe('salesReport utils', () => {
     expect(text).toContain('1,50');
     expect(text).toContain('6,00');
     expect(text).toContain('71,36');
+    expect(text).toContain('Total de filamento: 200 grs');
+    expect(text).toContain('Tempo de impressão total: 5h 00m');
     expect(text).not.toMatch(/Custo|Lucro|Energia|Depreciação/i);
 
     expect(html).toContain('Total a Pagar');
@@ -79,6 +81,8 @@ describe('salesReport utils', () => {
     expect(html).toContain('65,36');
     expect(html).toContain('6,00');
     expect(html).toContain('71,36');
+    expect(html).toContain('200 grs');
+    expect(html).toContain('5h 00m');
     expect(html).not.toMatch(/Material|Energia|Máquina|Lucro/i);
   });
 

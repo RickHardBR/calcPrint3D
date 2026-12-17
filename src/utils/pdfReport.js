@@ -1,4 +1,6 @@
 import {
+  formatClientDuration,
+  formatClientWeight,
   formatCurrency,
   getEntryTotalBaseSalePrice,
   getEntryUnitBaseSalePrice,
@@ -508,7 +510,7 @@ export const generateClientReportPdfBytes = ({
     y -= 23;
   });
 
-  const footerNeededHeight = 76 + (notesLines.length > 0 ? 18 + notesLines.length * 13 : 0);
+  const footerNeededHeight = 114 + (notesLines.length > 0 ? 18 + notesLines.length * 13 : 0);
   if (y < footerNeededHeight + 30) {
     pagesCmds.push(cmds.join('\n'));
     cmds = [];
@@ -534,8 +536,27 @@ export const generateClientReportPdfBytes = ({
     color: [1, 1, 1],
   });
 
+  y -= 30;
+  drawText(cmds, {
+    x: MARGIN,
+    y,
+    text: `Total de filamento: ${formatClientWeight(summary.totalWeightGrams)}`,
+    font: 'F1',
+    size: 9.5,
+    color: [0.2, 0.255, 0.333],
+  });
+  y -= 14;
+  drawText(cmds, {
+    x: MARGIN,
+    y,
+    text: `Tempo de impressão total: ${formatClientDuration(summary.totalPrintMinutes)}`,
+    font: 'F1',
+    size: 9.5,
+    color: [0.2, 0.255, 0.333],
+  });
+
   if (notesLines.length > 0) {
-    y -= 30;
+    y -= 20;
     drawText(cmds, {
       x: MARGIN,
       y,

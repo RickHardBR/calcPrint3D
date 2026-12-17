@@ -47,6 +47,27 @@ export const formatPrintDuration = (totalMinutes) => {
 };
 
 /**
+ * Formata peso total de filamento para o resumo final do cliente ("X grs").
+ */
+export const formatClientWeight = (grams) => {
+  const g = Math.max(0, Number(grams) || 0);
+  const gFormatted = new Intl.NumberFormat('pt-BR', {
+    maximumFractionDigits: 1,
+  }).format(g);
+  return `${gFormatted} grs`;
+};
+
+/**
+ * Formata duração total de impressão para o resumo final do cliente ("Xh YYm").
+ */
+export const formatClientDuration = (totalMinutes) => {
+  const mins = Math.round(Math.max(0, Number(totalMinutes) || 0));
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return `${hours}h ${String(rem).padStart(2, '0')}m`;
+};
+
+/**
  * Escapa caracteres especiais HTML para evitar injeção ao montar documento de impressão.
  */
 export const escapeHtml = (str) =>
@@ -364,6 +385,8 @@ export const generateClientReportText = ({
 
   lines.push('');
   lines.push(`TOTAL A PAGAR: ${formatCurrency(summary.totalSalePrice)}`);
+  lines.push(`Total de filamento: ${formatClientWeight(summary.totalWeightGrams)}`);
+  lines.push(`Tempo de impressão total: ${formatClientDuration(summary.totalPrintMinutes)}`);
 
   if ((sellerProfile.notes || '').trim()) {
     lines.push('');
@@ -698,6 +721,10 @@ export const generatePrintableReportHtml = ({
         <span>Total a Pagar</span>
         <strong>${escapeHtml(formatCurrency(summary.totalSalePrice))}</strong>
       </div>
+      <div class="print-summary-box">
+        <div><strong>Total de filamento:</strong> ${escapeHtml(formatClientWeight(summary.totalWeightGrams))}</div>
+        <div><strong>Tempo de impressão total:</strong> ${escapeHtml(formatClientDuration(summary.totalPrintMinutes))}</div>
+      </div>
       ${cleanNotes ? `<div class="notes-box"><strong>Observações:</strong> ${escapeHtml(cleanNotes)}</div>` : ''}
     `;
 
@@ -747,6 +774,7 @@ export const generatePrintableReportHtml = ({
     .total-box { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-radius: 10px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
     .total-box span { font-size: 16px; font-weight: 600; }
     .total-box strong { font-size: 24px; font-weight: 800; }
+    .print-summary-box { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; color: #334155; }
     .notes-box { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12.5px; color: #334155; }
     @media print { body { padding: 12px; } }
   </style>

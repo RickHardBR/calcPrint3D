@@ -17,6 +17,8 @@ import { SellerProfileForm } from './SellerProfileForm';
 import {
   buildSaleEntry,
   copyTextToClipboard,
+  formatClientDuration,
+  formatClientWeight,
   formatCurrency,
   formatPrintDuration,
   formatWeight,
@@ -529,6 +531,25 @@ const NotesPreview = styled.div`
   background-color: ${({ theme }) => theme.colors.surface};
   border: 1px solid ${({ theme }) => theme.colors.border};
   font-size: 0.84rem;
+  color: ${({ theme }) => theme.colors.textLight};
+
+  strong {
+    color: ${({ theme }) => theme.colors.text};
+  }
+`;
+
+const ClientProductionMeta = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: ${({ theme }) => theme.colors.surface};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  font-size: 0.85rem;
   color: ${({ theme }) => theme.colors.textLight};
 
   strong {
@@ -1112,6 +1133,17 @@ export const SalesReport = ({
             <span>Total a Pagar</span>
             <strong>{formatCurrency(clientSummary.totalSalePrice)}</strong>
           </ClientTotalBar>
+
+          <ClientProductionMeta>
+            <span>
+              <strong>Total de filamento:</strong>{' '}
+              {formatClientWeight(clientSummary.totalWeightGrams)}
+            </span>
+            <span>
+              <strong>Tempo de impressão total:</strong>{' '}
+              {formatClientDuration(clientSummary.totalPrintMinutes)}
+            </span>
+          </ClientProductionMeta>
 
           {(sellerProfile?.notes || '').trim() && (
             <NotesPreview>

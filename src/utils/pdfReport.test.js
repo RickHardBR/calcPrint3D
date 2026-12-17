@@ -47,6 +47,8 @@ describe('pdfReport utils', () => {
     expect(pdf).toContain('Suporte Fone');
     expect(pdf).toContain('Parafuso M3');
     expect(pdf).toContain('71,36');
+    expect(pdf).toContain('Total de filamento: 200 grs');
+    expect(pdf).toContain('Tempo de impress\\343o total: 5h 00m');
     expect(pdf).not.toMatch(/Custo|Lucro|Energia|Deprecia/i);
   });
 
