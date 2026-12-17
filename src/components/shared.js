@@ -1,21 +1,24 @@
 import styled from 'styled-components';
 
 export const Card = styled.div`
-  background-color: ${({ theme }) => theme.colors.white};
-  border-radius: 12px;
+  background-color: ${({ theme }) => theme.colors.surface};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radius};
   padding: 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  margin-bottom: 20px;
+  box-shadow: ${({ theme }) => theme.shadow};
 `;
 
 export const Title = styled.h2`
   color: ${({ theme }) => theme.colors.primary};
+  font-family: ${({ theme }) => theme.fonts.display};
   font-size: 1.25rem;
+  font-weight: 700;
   margin-bottom: 20px;
   display: flex;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.background};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   padding-bottom: 12px;
 `;
 
@@ -27,7 +30,7 @@ export const InputGroup = styled.div`
 `;
 
 export const Label = styled.label`
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.textLight};
   margin-bottom: 8px;
@@ -35,30 +38,48 @@ export const Label = styled.label`
 
 export const Input = styled.input`
   padding: 10px 12px;
-  border: 1px solid ${({ theme }) => theme.colors.quaternary};
-  border-radius: 6px;
-  font-size: 1rem;
+  background-color: ${({ theme }) => theme.colors.inputBg};
+  color: ${({ theme }) => theme.colors.text};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: 10px;
+  font-size: 0.95rem;
   outline: none;
-  transition: all 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.quaternary}40;
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.16);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
 `;
 
 export const Select = styled.select`
   padding: 10px 12px;
-  border: 1px solid ${({ theme }) => theme.colors.quaternary};
-  border-radius: 6px;
-  font-size: 1rem;
+  background-color: ${({ theme }) => theme.colors.inputBg};
+  color: ${({ theme }) => theme.colors.text};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: 10px;
+  font-size: 0.95rem;
   outline: none;
-  background-color: white;
-  transition: all 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  option {
+    background-color: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.text};
+  }
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.quaternary}40;
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.16);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
 `;
 

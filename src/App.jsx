@@ -1,84 +1,150 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import styled, { ThemeProvider } from 'styled-components';
-import { theme } from './styles/theme';
+import { darkTheme, lightTheme } from './styles/theme';
 import { GlobalStyle } from './styles/GlobalStyle';
 import { printers, filamentBrands, filamentTypes } from './data/mockData';
 import { distribuidorasData } from './data/distribuidoras';
 import { Card, Title, InputGroup, Label, Input, Select, Row } from './components/shared';
 import { ResultSummary } from './components/ResultSummary';
-import { Printer, Box, Clock, Zap, DollarSign, DownloadCloud, Loader2 } from 'lucide-react';
+import { SalesReport } from './components/SalesReport';
+import { FenixLogo } from './components/FenixLogo';
+import { calculateAdditionalItemsTotal } from './utils/additionalItems';
+import {
+  EMPTY_SELLER_PROFILE,
+  loadSellerProfile,
+  saveSellerProfile,
+} from './utils/sellerProfile';
+import { getEntryClientKey } from './utils/salesReport';
+import { Printer, Box, Clock, Zap, DollarSign, Sun, Moon } from 'lucide-react';
 
-const Container = styled.div`
-  max-width: 900px;
+const UFS = [
+  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
+  'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
+  'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+];
+
+const THEME_STORAGE_KEY = 'fenix-calc-theme';
+const SALES_LIST_STORAGE_KEY = 'fenix-calc-sales-list';
+
+const getInitialThemeMode = () => {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+};
+
+const getInitialSalesList = () => {
+  try {
+    const raw = localStorage.getItem(SALES_LIST_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const BgAnimation = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.08 : 0.05)};
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 25%, ${({ theme }) => theme.colors.primary} 0%, transparent 45%),
+    radial-gradient(circle at 80% 15%, ${({ theme }) => theme.colors.secondary} 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, ${({ theme }) => theme.colors.blueLight} 0%, transparent 50%);
+`;
+
+const HeaderBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: ${({ theme }) => theme.colors.headerBg};
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+
+  &::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: ${({ theme }) => theme.gradients.flame};
+  }
+`;
+
+const HeaderInner = styled.div`
+  max-width: 940px;
   margin: 0 auto;
-  padding: 32px 16px;
-`;
-
-const HeaderWrapper = styled.div`
-  margin-bottom: 40px;
-
-  @media (max-width: 600px) {
-    margin-bottom: 24px;
-  }
-`;
-
-const MainTitle = styled.h1`
-  color: ${({ theme }) => theme.colors.primary};
-  text-align: center;
-  margin-bottom: 24px;
-  font-weight: 700;
-
-  @media (max-width: 600px) {
-    font-size: 1.8rem;
-    margin-bottom: 16px;
-  }
-`;
-
-const HeaderContent = styled.div`
+  padding: 12px 16px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 16px;
+`;
 
-  @media (max-width: 600px) {
-    flex-direction: column;
-    text-align: center;
-    gap: 16px;
+const HeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+`;
+
+const ThemeButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: ${({ theme }) => theme.colors.card};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  color: ${({ theme }) => theme.colors.text};
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+    transform: translateY(-1px);
   }
 `;
 
-const Logo = styled.img`
-  width: 90px;
-  height: 90px;
-  border-radius: 20px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  flex-shrink: 0;
+const Container = styled.main`
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 24px 16px 36px;
 `;
 
-const SubTitle = styled.p`
+const Intro = styled.p`
   color: ${({ theme }) => theme.colors.textLight};
-  font-size: 1.1rem;
-  line-height: 1.5;
-  text-align: left;
-  max-width: 600px;
-  margin: 0;
-
-  @media (max-width: 600px) {
-    font-size: 0.95rem;
-    text-align: center;
-  }
+  font-size: 0.98rem;
+  line-height: 1.55;
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  background-color: ${({ theme }) => theme.colors.surface};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-left: 4px solid ${({ theme }) => theme.colors.primary};
+  border-radius: 12px;
 `;
 
 const Footer = styled.footer`
   text-align: center;
-  padding-top: 32px;
-  margin-top: 32px;
+  padding-top: 24px;
+  margin-top: 12px;
   border-top: 1px solid ${({ theme }) => theme.colors.border};
   color: ${({ theme }) => theme.colors.textLight};
   font-size: 0.85rem;
 `;
 
+const createEmptyAdditionalItem = (id) => ({
+  id,
+  description: '',
+  quantity: '',
+  unitPrice: '',
+});
+
 function App() {
+  const [themeMode, setThemeMode] = useState(getInitialThemeMode);
   const [selectedPrinter, setSelectedPrinter] = useState(printers[0].id);
   const [powerW, setPowerW] = useState(printers[0].powerW);
 
@@ -90,47 +156,135 @@ function App() {
   const [printTimeHours, setPrintTimeHours] = useState('');
   const [printTimeMinutes, setPrintTimeMinutes] = useState('');
 
-  const [energyTariff, setEnergyTariff] = useState(1.15); 
+  const [energyTariff, setEnergyTariff] = useState(1.15);
   const [machineDepreciationRate, setMachineDepreciationRate] = useState(1.50);
 
-  const [profitMargin, setProfitMargin] = useState(100); 
-  const [failureRate, setFailureRate] = useState(5); 
+  const [profitMargin, setProfitMargin] = useState(100);
+  const [failureRate, setFailureRate] = useState(5);
 
-  const [distribuidoras, setDistribuidoras] = useState([]);
-  const [selectedDistribuidora, setSelectedDistribuidora] = useState('');
   const [selectedUF, setSelectedUF] = useState('');
+  const [selectedDistribuidora, setSelectedDistribuidora] = useState('');
 
-  const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
+  const nextAdditionalId = useRef(2);
+  const [additionalItems, setAdditionalItems] = useState(() => [
+    createEmptyAdditionalItem(1),
+  ]);
+  const [salesList, setSalesList] = useState(getInitialSalesList);
+  const [sellerProfile, setSellerProfile] = useState(loadSellerProfile);
 
-  // Filtro de Distribuidoras Locais
-  useEffect(() => {
-    if (!selectedUF) {
-      setDistribuidoras([]);
-      setSelectedDistribuidora('');
-      return;
-    }
-    const ufDist = distribuidorasData
-      .filter(d => d.uf === selectedUF)
+  const activeTheme = themeMode === 'light' ? lightTheme : darkTheme;
+
+  const toggleTheme = () => {
+    setThemeMode((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignora falha de armazenamento em ambientes restritos
+      }
+      return next;
+    });
+  };
+
+  const distribuidoras = useMemo(() => {
+    if (!selectedUF) return [];
+    return distribuidorasData
+      .filter((d) => d.uf === selectedUF)
       .sort((a, b) => a.nome.localeCompare(b.nome));
-    setDistribuidoras(ufDist);
-    setSelectedDistribuidora('');
   }, [selectedUF]);
 
-  // Buscar tarifa local
-  useEffect(() => {
-    if (!selectedDistribuidora) return;
-    const dist = distribuidoras.find(d => d.nome === selectedDistribuidora);
+  const handleUFChange = (uf) => {
+    setSelectedUF(uf);
+    setSelectedDistribuidora('');
+  };
+
+  const handleDistribuidoraChange = (nome) => {
+    setSelectedDistribuidora(nome);
+    const dist = distribuidoras.find((d) => d.nome === nome);
     if (dist) {
       setEnergyTariff(dist.tarifaB1);
     }
-  }, [selectedDistribuidora, distribuidoras]);
+  };
 
-  useEffect(() => {
-    if (selectedPrinter !== 'custom') {
-      const printer = printers.find(p => p.id === selectedPrinter);
+  const handlePrinterChange = (printerId) => {
+    setSelectedPrinter(printerId);
+    if (printerId !== 'custom') {
+      const printer = printers.find((p) => p.id === printerId);
       if (printer) setPowerW(printer.powerW);
     }
-  }, [selectedPrinter]);
+  };
+
+  const handleChangeAdditionalItem = (id, field, value) => {
+    setAdditionalItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleAddAdditionalItem = () => {
+    const newId = nextAdditionalId.current;
+    nextAdditionalId.current += 1;
+    setAdditionalItems((prev) => [...prev, createEmptyAdditionalItem(newId)]);
+  };
+
+  const handleRemoveAdditionalItem = (id) => {
+    setAdditionalItems((prev) => {
+      if (prev.length <= 1) {
+        return [createEmptyAdditionalItem(prev[0]?.id ?? 1)];
+      }
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  const persistSalesList = (nextList) => {
+    try {
+      localStorage.setItem(SALES_LIST_STORAGE_KEY, JSON.stringify(nextList));
+    } catch {
+      // Ignora falha de armazenamento em ambientes restritos
+    }
+  };
+
+  const handleAddSaleItem = (entry) => {
+    setSalesList((prev) => {
+      const next = [...prev, entry];
+      persistSalesList(next);
+      return next;
+    });
+  };
+
+  const handleRemoveSaleItem = (id) => {
+    setSalesList((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      persistSalesList(next);
+      return next;
+    });
+  };
+
+  const handleClearSalesList = () => {
+    setSalesList([]);
+    persistSalesList([]);
+  };
+
+  const handleRemoveClientSales = (clientKey) => {
+    setSalesList((prev) => {
+      const next = prev.filter((item) => getEntryClientKey(item) !== clientKey);
+      persistSalesList(next);
+      return next;
+    });
+  };
+
+  const handleChangeSellerProfile = (updates) => {
+    setSellerProfile((prev) => {
+      const next = { ...prev, ...updates };
+      saveSellerProfile(next);
+      return next;
+    });
+  };
+
+  const handleResetSellerProfile = () => {
+    const empty = { ...EMPTY_SELLER_PROFILE };
+    setSellerProfile(empty);
+    saveSellerProfile(empty);
+  };
 
   const costs = useMemo(() => {
     const wGrams = parseFloat(printWeightGrams) || 0;
@@ -144,15 +298,17 @@ function App() {
     const pMargin = parseFloat(profitMargin) || 0;
 
     const filamentCost = (wGrams / 1000) * priceKg;
-    const totalTimeHours = tHours + (tMins / 60);
+    const totalTimeHours = tHours + tMins / 60;
     const energyCost = totalTimeHours * (pW / 1000) * eTariff;
     const machineCost = totalTimeHours * mDepRate;
-    
+
     const totalProductionCost = filamentCost + energyCost + machineCost;
-    const costWithFailure = totalProductionCost * (1 + (fRate / 100));
-    
-    const suggestedPrice = costWithFailure * (1 + (pMargin / 100));
-    const profitValue = suggestedPrice - totalProductionCost;
+    const costWithFailure = totalProductionCost * (1 + fRate / 100);
+
+    const baseSuggestedPrice = costWithFailure * (1 + pMargin / 100);
+    const additionalItemsTotal = calculateAdditionalItemsTotal(additionalItems);
+    const suggestedPrice = baseSuggestedPrice + additionalItemsTotal;
+    const profitValue = baseSuggestedPrice - totalProductionCost;
 
     return {
       filamentCost,
@@ -160,40 +316,108 @@ function App() {
       machineCost,
       totalProductionCost,
       profitValue,
-      suggestedPrice
+      baseSuggestedPrice,
+      additionalItemsTotal,
+      suggestedPrice,
     };
-  }, [printWeightGrams, filamentPriceKg, printTimeHours, printTimeMinutes, powerW, energyTariff, machineDepreciationRate, failureRate, profitMargin]);
+  }, [
+    printWeightGrams,
+    filamentPriceKg,
+    printTimeHours,
+    printTimeMinutes,
+    powerW,
+    energyTariff,
+    machineDepreciationRate,
+    failureRate,
+    profitMargin,
+    additionalItems,
+  ]);
+
+  const currentEntryData = useMemo(() => {
+    const printerObj = printers.find((p) => p.id === selectedPrinter);
+    const brandObj = filamentBrands.find((b) => b.id === filamentBrand);
+    const typeObj = filamentTypes.find((t) => t.id === filamentType);
+
+    return {
+      printerName: printerObj?.name || 'Personalizada',
+      powerW,
+      filamentBrandName: brandObj?.name || 'Outra',
+      filamentTypeName: typeObj?.name || 'PLA',
+      filamentPriceKg,
+      printWeightGrams,
+      printTimeHours,
+      printTimeMinutes,
+      energyTariff,
+      machineDepreciationRate,
+      failureRate,
+      profitMargin,
+      additionalItems,
+      costs,
+    };
+  }, [
+    selectedPrinter,
+    powerW,
+    filamentBrand,
+    filamentType,
+    filamentPriceKg,
+    printWeightGrams,
+    printTimeHours,
+    printTimeMinutes,
+    energyTariff,
+    machineDepreciationRate,
+    failureRate,
+    profitMargin,
+    additionalItems,
+    costs,
+  ]);
 
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={activeTheme}>
       <GlobalStyle />
+      <BgAnimation aria-hidden="true" />
+
+      <HeaderBar>
+        <HeaderInner>
+          <FenixLogo size={42} />
+          <HeaderActions>
+            <ThemeButton
+              type="button"
+              onClick={toggleTheme}
+              aria-label={themeMode === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              title={themeMode === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+            >
+              {themeMode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {themeMode === 'dark' ? 'Claro' : 'Escuro'}
+            </ThemeButton>
+          </HeaderActions>
+        </HeaderInner>
+      </HeaderBar>
+
       <Container>
-        <HeaderWrapper>
-          <MainTitle>Calculadora de Custos 3D</MainTitle>
-          <HeaderContent>
-            <Logo src="/favicon.png" alt="Logo Calculadora de Custos 3D" />
-            <SubTitle>
-              Precifique suas impressões 3D com precisão. Ferramenta automatizada para calcular o preço ideal de venda considerando filamento, consumo elétrico, desgaste e margem de lucro.
-            </SubTitle>
-          </HeaderContent>
-        </HeaderWrapper>
+        <Intro>
+          Precifique suas impressões 3D com precisão. Calcule o preço ideal de venda considerando
+          filamento, consumo elétrico, desgaste, margem de lucro e itens adicionais.
+        </Intro>
 
         <Card>
           <Title><Printer size={20} /> Equipamento (Impressora 3D)</Title>
           <Row>
             <InputGroup>
               <Label>Modelo da Impressora</Label>
-              <Select value={selectedPrinter} onChange={(e) => setSelectedPrinter(e.target.value)}>
-                {printers.map(p => (
+              <Select
+                value={selectedPrinter}
+                onChange={(e) => handlePrinterChange(e.target.value)}
+              >
+                {printers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </Select>
             </InputGroup>
             <InputGroup>
               <Label>Consumo Médio (Watts)</Label>
-              <Input 
-                type="number" 
-                value={powerW} 
+              <Input
+                type="number"
+                value={powerW}
                 onChange={(e) => setPowerW(e.target.value)}
                 disabled={selectedPrinter !== 'custom'}
               />
@@ -207,7 +431,7 @@ function App() {
             <InputGroup>
               <Label>Marca</Label>
               <Select value={filamentBrand} onChange={(e) => setFilamentBrand(e.target.value)}>
-                {filamentBrands.map(b => (
+                {filamentBrands.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </Select>
@@ -215,16 +439,16 @@ function App() {
             <InputGroup>
               <Label>Tipo</Label>
               <Select value={filamentType} onChange={(e) => setFilamentType(e.target.value)}>
-                {filamentTypes.map(t => (
+                {filamentTypes.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
               </Select>
             </InputGroup>
             <InputGroup>
               <Label>Preço do Rolo (R$/kg)</Label>
-              <Input 
-                type="number" 
-                value={filamentPriceKg} 
+              <Input
+                type="number"
+                value={filamentPriceKg}
                 onChange={(e) => setFilamentPriceKg(e.target.value)}
               />
             </InputGroup>
@@ -236,27 +460,27 @@ function App() {
           <Row>
             <InputGroup>
               <Label>Peso Total da Peça com Suportes (g)</Label>
-              <Input 
-                type="number" 
-                value={printWeightGrams} 
+              <Input
+                type="number"
+                value={printWeightGrams}
                 onChange={(e) => setPrintWeightGrams(e.target.value)}
                 placeholder="Ex: 150"
               />
             </InputGroup>
             <InputGroup>
               <Label>Tempo (Horas)</Label>
-              <Input 
-                type="number" 
-                value={printTimeHours} 
+              <Input
+                type="number"
+                value={printTimeHours}
                 onChange={(e) => setPrintTimeHours(e.target.value)}
                 placeholder="Ex: 5"
               />
             </InputGroup>
             <InputGroup>
               <Label>Tempo (Minutos)</Label>
-              <Input 
-                type="number" 
-                value={printTimeMinutes} 
+              <Input
+                type="number"
+                value={printTimeMinutes}
                 onChange={(e) => setPrintTimeMinutes(e.target.value)}
                 placeholder="Ex: 30"
               />
@@ -269,9 +493,9 @@ function App() {
           <Row>
             <InputGroup style={{ flex: 0.8 }}>
               <Label>Estado (UF)</Label>
-              <Select value={selectedUF} onChange={(e) => setSelectedUF(e.target.value)}>
+              <Select value={selectedUF} onChange={(e) => handleUFChange(e.target.value)}>
                 <option value="">UF...</option>
-                {UFS.map(uf => (
+                {UFS.map((uf) => (
                   <option key={uf} value={uf}>{uf}</option>
                 ))}
               </Select>
@@ -279,15 +503,15 @@ function App() {
 
             <InputGroup style={{ flex: 2 }}>
               <Label>Distribuidora</Label>
-              <Select 
-                value={selectedDistribuidora} 
-                onChange={(e) => setSelectedDistribuidora(e.target.value)}
+              <Select
+                value={selectedDistribuidora}
+                onChange={(e) => handleDistribuidoraChange(e.target.value)}
                 disabled={!selectedUF || distribuidoras.length === 0}
               >
                 <option value="">
-                  {!selectedUF ? "Selecione o UF primeiro" : "Selecione a distribuidora..."}
+                  {!selectedUF ? 'Selecione o UF primeiro' : 'Selecione a distribuidora...'}
                 </option>
-                {distribuidoras.map(d => (
+                {distribuidoras.map((d) => (
                   <option key={d.nome} value={d.nome}>{d.nome}</option>
                 ))}
               </Select>
@@ -297,19 +521,19 @@ function App() {
           <Row>
             <InputGroup>
               <Label>Tarifa de Energia (R$/kWh)</Label>
-              <Input 
-                type="number" 
+              <Input
+                type="number"
                 step="0.01"
-                value={energyTariff} 
+                value={energyTariff}
                 onChange={(e) => setEnergyTariff(e.target.value)}
               />
             </InputGroup>
             <InputGroup>
               <Label>Depreciação/Desgaste da Máquina (R$/h)</Label>
-              <Input 
-                type="number" 
+              <Input
+                type="number"
                 step="0.1"
-                value={machineDepreciationRate} 
+                value={machineDepreciationRate}
                 onChange={(e) => setMachineDepreciationRate(e.target.value)}
               />
             </InputGroup>
@@ -321,27 +545,45 @@ function App() {
           <Row>
             <InputGroup>
               <Label>Taxa de Falha/Risco (%)</Label>
-              <Input 
-                type="number" 
-                value={failureRate} 
+              <Input
+                type="number"
+                value={failureRate}
                 onChange={(e) => setFailureRate(e.target.value)}
               />
             </InputGroup>
             <InputGroup>
               <Label>Margem de Lucro Desejada (%)</Label>
-              <Input 
-                type="number" 
-                value={profitMargin} 
+              <Input
+                type="number"
+                value={profitMargin}
                 onChange={(e) => setProfitMargin(e.target.value)}
               />
             </InputGroup>
           </Row>
         </Card>
 
-        <ResultSummary costs={costs} />
+        <ResultSummary
+          costs={costs}
+          additionalItems={additionalItems}
+          onChangeAdditionalItem={handleChangeAdditionalItem}
+          onAddAdditionalItem={handleAddAdditionalItem}
+          onRemoveAdditionalItem={handleRemoveAdditionalItem}
+        />
+
+        <SalesReport
+          currentEntryData={currentEntryData}
+          salesList={salesList}
+          onAddToList={handleAddSaleItem}
+          onRemoveFromList={handleRemoveSaleItem}
+          onRemoveClientFromList={handleRemoveClientSales}
+          onClearList={handleClearSalesList}
+          sellerProfile={sellerProfile}
+          onChangeSellerProfile={handleChangeSellerProfile}
+          onResetSellerProfile={handleResetSellerProfile}
+        />
 
         <Footer>
-          &copy; {new Date().getFullYear()} Desenvolvido por RickHardBR. Todos os direitos reservados.
+          &copy; {new Date().getFullYear()} Fênix Calc - 3D · Desenvolvido por RickHardBR. Todos os direitos reservados.
         </Footer>
       </Container>
     </ThemeProvider>
