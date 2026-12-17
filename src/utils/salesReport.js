@@ -365,10 +365,15 @@ export const generateClientReportText = ({
       ? getEntryTotalBaseSalePrice(entry)
       : Number(entry.totals?.salePrice) || 0;
 
+    const entryWeight = formatClientWeight(entry.printWeightGrams);
+    const entryTime = formatClientDuration(
+      (Number(entry.printTimeHours) || 0) * 60 + (Number(entry.printTimeMinutes) || 0)
+    );
+
     lines.push(
-      `${idx + 1}. ${entry.name} (${entry.quantity}x) — Unit.: ${formatCurrency(
+      `${idx + 1}. ${entry.name} (${entry.quantity}x · ${entryWeight} · ${entryTime}/un.) — Unit.: ${formatCurrency(
         unitPrice
-      )} | Subtotal: ${formatCurrency(subtotalPrice)}`
+      )} | Total: ${formatCurrency(subtotalPrice)}`
     );
     if (hasExtras) {
       entry.additionalItems.forEach((ex) => {
@@ -377,16 +382,21 @@ export const generateClientReportText = ({
         lines.push(
           `   • ${ex.description || 'Item adicional'} (${exQty}x) — Unit.: ${formatCurrency(
             ex.unitPrice
-          )} | Subtotal: ${formatCurrency(exSubtotal)}`
+          )} | Total: ${formatCurrency(exSubtotal)}`
         );
       });
     }
   });
 
   lines.push('');
+  lines.push(
+    `Totais: ${summary.totalUnits} ${
+      summary.totalUnits === 1 ? 'peça' : 'peças'
+    } | Filamento: ${formatClientWeight(summary.totalWeightGrams)} | Tempo: ${formatClientDuration(
+      summary.totalPrintMinutes
+    )}`
+  );
   lines.push(`TOTAL A PAGAR: ${formatCurrency(summary.totalSalePrice)}`);
-  lines.push(`Total de filamento: ${formatClientWeight(summary.totalWeightGrams)}`);
-  lines.push(`Tempo de impressão total: ${formatClientDuration(summary.totalPrintMinutes)}`);
 
   if ((sellerProfile.notes || '').trim()) {
     lines.push('');
@@ -668,9 +678,11 @@ export const generatePrintableReportHtml = ({
         <thead>
           <tr>
             <th>Item / Descrição</th>
+            <th class="num">Filamento</th>
+            <th class="num">Tempo</th>
             <th class="num">Qtd.</th>
             <th class="num">Valor Unit.</th>
-            <th class="num">Subtotal</th>
+            <th class="num">Valor Total</th>
           </tr>
         </thead>
         <tbody>
@@ -684,6 +696,11 @@ export const generatePrintableReportHtml = ({
               const subtotalPrice = hasExtras
                 ? getEntryTotalBaseSalePrice(entry)
                 : Number(entry.totals?.salePrice) || 0;
+              const unitWeight = formatClientWeight(entry.printWeightGrams);
+              const unitTime = formatClientDuration(
+                (Number(entry.printTimeHours) || 0) * 60 +
+                  (Number(entry.printTimeMinutes) || 0)
+              );
 
               const extraRowsHtml = hasExtras
                 ? entry.additionalItems
@@ -693,6 +710,8 @@ export const generatePrintableReportHtml = ({
                       return `
                         <tr class="extra-row">
                           <td class="extra-indent">↳ ${escapeHtml(ex.description || 'Item adicional')}</td>
+                          <td class="num">-</td>
+                          <td class="num">-</td>
                           <td class="num">${escapeHtml(exQty)}</td>
                           <td class="num">${escapeHtml(formatCurrency(ex.unitPrice))}</td>
                           <td class="num">${escapeHtml(formatCurrency(exSubtotal))}</td>
@@ -707,6 +726,8 @@ export const generatePrintableReportHtml = ({
                   <td>
                     <strong>${escapeHtml(entry.name)}</strong>
                   </td>
+                  <td class="num">${escapeHtml(unitWeight)}</td>
+                  <td class="num">${escapeHtml(unitTime)}</td>
                   <td class="num">${escapeHtml(entry.quantity)}</td>
                   <td class="num">${escapeHtml(formatCurrency(unitPrice))}</td>
                   <td class="num"><strong>${escapeHtml(formatCurrency(subtotalPrice))}</strong></td>
@@ -716,14 +737,20 @@ export const generatePrintableReportHtml = ({
             })
             .join('')}
         </tbody>
+        <tfoot>
+          <tr class="totals-row">
+            <td><strong>Totais</strong></td>
+            <td class="num"><strong>${escapeHtml(formatClientWeight(summary.totalWeightGrams))}</strong></td>
+            <td class="num"><strong>${escapeHtml(formatClientDuration(summary.totalPrintMinutes))}</strong></td>
+            <td class="num"><strong>${escapeHtml(summary.totalUnits)}</strong></td>
+            <td class="num">—</td>
+            <td class="num"><strong>${escapeHtml(formatCurrency(summary.totalSalePrice))}</strong></td>
+          </tr>
+        </tfoot>
       </table>
       <div class="total-box">
         <span>Total a Pagar</span>
         <strong>${escapeHtml(formatCurrency(summary.totalSalePrice))}</strong>
-      </div>
-      <div class="print-summary-box">
-        <div><strong>Total de filamento:</strong> ${escapeHtml(formatClientWeight(summary.totalWeightGrams))}</div>
-        <div><strong>Tempo de impressão total:</strong> ${escapeHtml(formatClientDuration(summary.totalPrintMinutes))}</div>
       </div>
       ${cleanNotes ? `<div class="notes-box"><strong>Observações:</strong> ${escapeHtml(cleanNotes)}</div>` : ''}
     `;
@@ -771,10 +798,10 @@ export const generatePrintableReportHtml = ({
     .sub { font-size: 11.5px; color: #64748b; margin-top: 3px; }
     .extra-row td { background: #f8fafc; color: #334155; font-size: 12.5px; }
     .extra-indent { padding-left: 24px; }
+    .totals-row td { background: #eef2f6; border-top: 2px solid #cbd5e1; border-bottom: none; font-weight: 700; color: #0f172a; }
     .total-box { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-radius: 10px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
     .total-box span { font-size: 16px; font-weight: 600; }
     .total-box strong { font-size: 24px; font-weight: 800; }
-    .print-summary-box { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; color: #334155; }
     .notes-box { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12.5px; color: #334155; }
     @media print { body { padding: 12px; } }
   </style>

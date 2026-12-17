@@ -349,6 +349,14 @@ const ReportTable = styled.table`
   tbody tr:last-child td {
     border-bottom: none;
   }
+
+  tfoot tr td {
+    background-color: ${({ theme }) => theme.colors.surface};
+    border-top: 2px solid ${({ theme }) => theme.colors.border};
+    border-bottom: none;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text};
+  }
 `;
 
 const SubDetail = styled.div`
@@ -531,25 +539,6 @@ const NotesPreview = styled.div`
   background-color: ${({ theme }) => theme.colors.surface};
   border: 1px solid ${({ theme }) => theme.colors.border};
   font-size: 0.84rem;
-  color: ${({ theme }) => theme.colors.textLight};
-
-  strong {
-    color: ${({ theme }) => theme.colors.text};
-  }
-`;
-
-const ClientProductionMeta = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background-color: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  font-size: 0.85rem;
   color: ${({ theme }) => theme.colors.textLight};
 
   strong {
@@ -1081,9 +1070,11 @@ export const SalesReport = ({
               <thead>
                 <tr>
                   <th>Item / Descrição</th>
+                  <th className="num">Filamento</th>
+                  <th className="num">Tempo</th>
                   <th className="num">Qtd.</th>
                   <th className="num">Valor Unit.</th>
-                  <th className="num">Subtotal</th>
+                  <th className="num">Valor Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -1096,6 +1087,11 @@ export const SalesReport = ({
                   const subtotalPrice = hasExtras
                     ? getEntryTotalBaseSalePrice(entry)
                     : Number(entry.totals?.salePrice) || 0;
+                  const unitWeight = formatClientWeight(entry.printWeightGrams);
+                  const unitTime = formatClientDuration(
+                    (Number(entry.printTimeHours) || 0) * 60 +
+                      (Number(entry.printTimeMinutes) || 0)
+                  );
 
                   return (
                     <React.Fragment key={entry.id}>
@@ -1103,6 +1099,8 @@ export const SalesReport = ({
                         <td>
                           <strong>{entry.name}</strong>
                         </td>
+                        <td className="num">{unitWeight}</td>
+                        <td className="num">{unitTime}</td>
                         <td className="num">{entry.quantity}</td>
                         <td className="num">{formatCurrency(unitPrice)}</td>
                         <td className="num"><strong>{formatCurrency(subtotalPrice)}</strong></td>
@@ -1116,6 +1114,8 @@ export const SalesReport = ({
                           return (
                             <ExtraRow key={`${entry.id}-extra-${idx}`}>
                               <td>↳ {ex.description || 'Item adicional'}</td>
+                              <td className="num">-</td>
+                              <td className="num">-</td>
                               <td className="num">{exQty}</td>
                               <td className="num">{formatCurrency(ex.unitPrice)}</td>
                               <td className="num">{formatCurrency(exSubtotal)}</td>
@@ -1126,6 +1126,16 @@ export const SalesReport = ({
                   );
                 })}
               </tbody>
+              <tfoot>
+                <tr>
+                  <td>Totais</td>
+                  <td className="num">{formatClientWeight(clientSummary.totalWeightGrams)}</td>
+                  <td className="num">{formatClientDuration(clientSummary.totalPrintMinutes)}</td>
+                  <td className="num">{clientSummary.totalUnits}</td>
+                  <td className="num">—</td>
+                  <td className="num">{formatCurrency(clientSummary.totalSalePrice)}</td>
+                </tr>
+              </tfoot>
             </ReportTable>
           </TableWrap>
 
@@ -1133,17 +1143,6 @@ export const SalesReport = ({
             <span>Total a Pagar</span>
             <strong>{formatCurrency(clientSummary.totalSalePrice)}</strong>
           </ClientTotalBar>
-
-          <ClientProductionMeta>
-            <span>
-              <strong>Total de filamento:</strong>{' '}
-              {formatClientWeight(clientSummary.totalWeightGrams)}
-            </span>
-            <span>
-              <strong>Tempo de impressão total:</strong>{' '}
-              {formatClientDuration(clientSummary.totalPrintMinutes)}
-            </span>
-          </ClientProductionMeta>
 
           {(sellerProfile?.notes || '').trim() && (
             <NotesPreview>

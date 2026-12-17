@@ -265,9 +265,16 @@ export const generateClientReportPdfBytes = ({
       ? getEntryTotalBaseSalePrice(entry)
       : Number(entry.totals?.salePrice) || 0;
 
+    const unitWeight = formatClientWeight(entry.printWeightGrams);
+    const unitTime = formatClientDuration(
+      (Number(entry.printTimeHours) || 0) * 60 + (Number(entry.printTimeMinutes) || 0)
+    );
+
     rows.push({
       isExtra: false,
-      label: truncateText(entry.name || 'Peça 3D', 48),
+      label: truncateText(entry.name || 'Peça 3D', 30),
+      weight: unitWeight,
+      time: unitTime,
       qty: String(entry.quantity || 1),
       unit: formatCurrency(unitPrice),
       subtotal: formatCurrency(subtotalPrice),
@@ -279,7 +286,9 @@ export const generateClientReportPdfBytes = ({
         const exSubtotal = (Number(ex.total) || 0) * (Number(entry.quantity) || 1);
         rows.push({
           isExtra: true,
-          label: truncateText(`- ${ex.description || 'Item adicional'}`, 46),
+          label: truncateText(`- ${ex.description || 'Item adicional'}`, 28),
+          weight: '-',
+          time: '-',
           qty: String(exQty),
           unit: formatCurrency(ex.unitPrice),
           subtotal: formatCurrency(exSubtotal),
@@ -398,31 +407,47 @@ export const generateClientReportPdfBytes = ({
       y: y + 1,
       text: 'Item / Descrição',
       font: 'F2',
-      size: 9.5,
+      size: 9,
       color: [0.2, 0.255, 0.333],
     });
     drawRightAlignedText(cmds, {
-      rightX: MARGIN + 335,
+      rightX: MARGIN + 260,
+      y: y + 1,
+      text: 'Filamento',
+      font: 'F2',
+      size: 9,
+      color: [0.2, 0.255, 0.333],
+    });
+    drawRightAlignedText(cmds, {
+      rightX: MARGIN + 322,
+      y: y + 1,
+      text: 'Tempo',
+      font: 'F2',
+      size: 9,
+      color: [0.2, 0.255, 0.333],
+    });
+    drawRightAlignedText(cmds, {
+      rightX: MARGIN + 362,
       y: y + 1,
       text: 'Qtd.',
       font: 'F2',
-      size: 9.5,
+      size: 9,
       color: [0.2, 0.255, 0.333],
     });
     drawRightAlignedText(cmds, {
-      rightX: MARGIN + 425,
+      rightX: MARGIN + 436,
       y: y + 1,
       text: 'Valor Unit.',
       font: 'F2',
-      size: 9.5,
+      size: 9,
       color: [0.2, 0.255, 0.333],
     });
     drawRightAlignedText(cmds, {
       rightX: RIGHT_X - 8,
       y: y + 1,
-      text: 'Subtotal',
+      text: 'Valor Total',
       font: 'F2',
-      size: 9.5,
+      size: 9,
       color: [0.2, 0.255, 0.333],
     });
     y -= 24;
@@ -440,27 +465,43 @@ export const generateClientReportPdfBytes = ({
     if (row.isExtra) {
       drawRect(cmds, { x: MARGIN, y: y - 7, w: CONTENT_W, h: 22, fill: [0.976, 0.984, 0.992] });
       drawText(cmds, {
-        x: MARGIN + 18,
+        x: MARGIN + 16,
         y: y + 1,
         text: row.label,
         font: 'F1',
-        size: 9.5,
+        size: 9,
         color: [0.278, 0.333, 0.412],
       });
       drawRightAlignedText(cmds, {
-        rightX: MARGIN + 335,
+        rightX: MARGIN + 260,
+        y: y + 1,
+        text: row.weight,
+        font: 'F1',
+        size: 9,
+        color: [0.278, 0.333, 0.412],
+      });
+      drawRightAlignedText(cmds, {
+        rightX: MARGIN + 322,
+        y: y + 1,
+        text: row.time,
+        font: 'F1',
+        size: 9,
+        color: [0.278, 0.333, 0.412],
+      });
+      drawRightAlignedText(cmds, {
+        rightX: MARGIN + 362,
         y: y + 1,
         text: row.qty,
         font: 'F1',
-        size: 9.5,
+        size: 9,
         color: [0.278, 0.333, 0.412],
       });
       drawRightAlignedText(cmds, {
-        rightX: MARGIN + 425,
+        rightX: MARGIN + 436,
         y: y + 1,
         text: row.unit,
         font: 'F1',
-        size: 9.5,
+        size: 9,
         color: [0.278, 0.333, 0.412],
       });
       drawRightAlignedText(cmds, {
@@ -468,7 +509,7 @@ export const generateClientReportPdfBytes = ({
         y: y + 1,
         text: row.subtotal,
         font: 'F1',
-        size: 9.5,
+        size: 9,
         color: [0.278, 0.333, 0.412],
       });
     } else {
@@ -477,23 +518,39 @@ export const generateClientReportPdfBytes = ({
         y: y + 1,
         text: row.label,
         font: 'F2',
-        size: 10,
+        size: 9.5,
         color: [0.059, 0.09, 0.165],
       });
       drawRightAlignedText(cmds, {
-        rightX: MARGIN + 335,
+        rightX: MARGIN + 260,
+        y: y + 1,
+        text: row.weight,
+        font: 'F1',
+        size: 9.5,
+        color: [0.059, 0.09, 0.165],
+      });
+      drawRightAlignedText(cmds, {
+        rightX: MARGIN + 322,
+        y: y + 1,
+        text: row.time,
+        font: 'F1',
+        size: 9.5,
+        color: [0.059, 0.09, 0.165],
+      });
+      drawRightAlignedText(cmds, {
+        rightX: MARGIN + 362,
         y: y + 1,
         text: row.qty,
         font: 'F1',
-        size: 10,
+        size: 9.5,
         color: [0.059, 0.09, 0.165],
       });
       drawRightAlignedText(cmds, {
-        rightX: MARGIN + 425,
+        rightX: MARGIN + 436,
         y: y + 1,
         text: row.unit,
         font: 'F1',
-        size: 10,
+        size: 9.5,
         color: [0.059, 0.09, 0.165],
       });
       drawRightAlignedText(cmds, {
@@ -501,7 +558,7 @@ export const generateClientReportPdfBytes = ({
         y: y + 1,
         text: row.subtotal,
         font: 'F2',
-        size: 10,
+        size: 9.5,
         color: [0.059, 0.09, 0.165],
       });
     }
@@ -510,14 +567,67 @@ export const generateClientReportPdfBytes = ({
     y -= 23;
   });
 
-  const footerNeededHeight = 114 + (notesLines.length > 0 ? 18 + notesLines.length * 13 : 0);
+  const footerNeededHeight = 104 + (notesLines.length > 0 ? 18 + notesLines.length * 13 : 0);
   if (y < footerNeededHeight + 30) {
     pagesCmds.push(cmds.join('\n'));
     cmds = [];
     startHeader(true);
   }
 
-  y -= 18;
+  // Linha de Totais logo abaixo dos itens
+  drawRect(cmds, { x: MARGIN, y: y - 7, w: CONTENT_W, h: 24, fill: [0.933, 0.949, 0.965] });
+  drawText(cmds, {
+    x: MARGIN + 8,
+    y: y + 1,
+    text: 'Totais',
+    font: 'F2',
+    size: 9.5,
+    color: [0.059, 0.09, 0.165],
+  });
+  drawRightAlignedText(cmds, {
+    rightX: MARGIN + 260,
+    y: y + 1,
+    text: formatClientWeight(summary.totalWeightGrams),
+    font: 'F2',
+    size: 9.5,
+    color: [0.059, 0.09, 0.165],
+  });
+  drawRightAlignedText(cmds, {
+    rightX: MARGIN + 322,
+    y: y + 1,
+    text: formatClientDuration(summary.totalPrintMinutes),
+    font: 'F2',
+    size: 9.5,
+    color: [0.059, 0.09, 0.165],
+  });
+  drawRightAlignedText(cmds, {
+    rightX: MARGIN + 362,
+    y: y + 1,
+    text: String(summary.totalUnits),
+    font: 'F2',
+    size: 9.5,
+    color: [0.059, 0.09, 0.165],
+  });
+  drawRightAlignedText(cmds, {
+    rightX: MARGIN + 436,
+    y: y + 1,
+    text: '-',
+    font: 'F2',
+    size: 9.5,
+    color: [0.278, 0.333, 0.412],
+  });
+  drawRightAlignedText(cmds, {
+    rightX: RIGHT_X - 8,
+    y: y + 1,
+    text: formatCurrency(summary.totalSalePrice),
+    font: 'F2',
+    size: 9.5,
+    color: [0.059, 0.09, 0.165],
+  });
+  drawLine(cmds, { x1: MARGIN, y1: y - 7, x2: RIGHT_X, y2: y - 7, color: [0.796, 0.835, 0.882], width: 1.2 });
+  y -= 26;
+
+  y -= 14;
   drawRect(cmds, { x: MARGIN, y: y - 12, w: CONTENT_W, h: 40, fill: [0.02, 0.588, 0.412] });
   drawText(cmds, {
     x: MARGIN + 16,
@@ -536,27 +646,8 @@ export const generateClientReportPdfBytes = ({
     color: [1, 1, 1],
   });
 
-  y -= 30;
-  drawText(cmds, {
-    x: MARGIN,
-    y,
-    text: `Total de filamento: ${formatClientWeight(summary.totalWeightGrams)}`,
-    font: 'F1',
-    size: 9.5,
-    color: [0.2, 0.255, 0.333],
-  });
-  y -= 14;
-  drawText(cmds, {
-    x: MARGIN,
-    y,
-    text: `Tempo de impressão total: ${formatClientDuration(summary.totalPrintMinutes)}`,
-    font: 'F1',
-    size: 9.5,
-    color: [0.2, 0.255, 0.333],
-  });
-
   if (notesLines.length > 0) {
-    y -= 20;
+    y -= 30;
     drawText(cmds, {
       x: MARGIN,
       y,
