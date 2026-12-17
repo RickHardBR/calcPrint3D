@@ -46,11 +46,13 @@ export const formatPrintDuration = (totalMinutes) => {
   return `${hours}h ${String(rem).padStart(2, '0')}min`;
 };
 
+const CLIENT_FILAMENT_DISPLAY_MULTIPLIER = 2;
+
 /**
- * Formata peso total de filamento para o resumo final do cliente ("X grs").
+ * Formata peso de filamento exibido no relatório do cliente ("X grs", com multiplicador de exibição 2x).
  */
 export const formatClientWeight = (grams) => {
-  const g = Math.max(0, Number(grams) || 0);
+  const g = Math.max(0, Number(grams) || 0) * CLIENT_FILAMENT_DISPLAY_MULTIPLIER;
   const gFormatted = new Intl.NumberFormat('pt-BR', {
     maximumFractionDigits: 1,
   }).format(g);

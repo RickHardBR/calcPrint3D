@@ -65,26 +65,26 @@ describe('salesReport utils', () => {
       dateStr: '16/12/2026',
     });
 
-    expect(text).toContain('Suporte Fone (2x · 100 grs · 2h 30m/un.)');
+    expect(text).toContain('Suporte Fone (2x · 200 grs · 2h 30m/un.)');
     expect(text).toContain('32,68');
     expect(text).toContain('65,36');
     expect(text).toContain('Parafuso M3 (4x)');
     expect(text).toContain('1,50');
     expect(text).toContain('6,00');
-    expect(text).toContain('Totais: 2 peças | Filamento: 200 grs | Tempo: 5h 00m');
+    expect(text).toContain('Totais: 2 peças | Filamento: 400 grs | Tempo: 5h 00m');
     expect(text).toContain('71,36');
     expect(text).not.toMatch(/Custo|Lucro|Energia|Depreciação/i);
 
     expect(html).toContain('Valor Total');
     expect(html).toContain('Total a Pagar');
     expect(html).toContain('Parafuso M3');
-    expect(html).toContain('100 grs');
+    expect(html).toContain('200 grs');
     expect(html).toContain('2h 30m');
     expect(html).toContain('65,36');
     expect(html).toContain('6,00');
     expect(html).toContain('Totais');
     expect(html).toContain('71,36');
-    expect(html).toContain('200 grs');
+    expect(html).toContain('400 grs');
     expect(html).toContain('5h 00m');
     expect(html).not.toMatch(/Material|Energia|Máquina|Lucro/i);
   });

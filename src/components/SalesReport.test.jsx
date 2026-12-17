@@ -51,7 +51,7 @@ describe('SalesReport', () => {
 
     expect(screen.getByText('Total a Pagar')).toBeDefined();
     expect(screen.getByText('Totais')).toBeDefined();
-    expect(screen.getAllByText('70 grs').length).toBe(2);
+    expect(screen.getAllByText('140 grs').length).toBe(2);
     expect(screen.getAllByText('2h 00m').length).toBe(2);
     expect(screen.getByText(/Argola/i)).toBeDefined();
     expect(screen.getAllByText(/23,81/).length).toBeGreaterThan(0);
