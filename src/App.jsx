@@ -384,11 +384,14 @@ function App() {
     user,
     loading: authLoading,
     isAdmin,
+    isRecoveryMode,
     clientFilamentMultiplier,
     isSupabaseConfigured,
     signIn,
     signUp,
     signOut,
+    resetPassword,
+    updatePassword,
   } = useAuth();
   const [themeMode, setThemeMode] = useState(getInitialThemeMode);
   const [activePage, setActivePage] = useState('calculator');
@@ -835,12 +838,18 @@ function App() {
     );
   }
 
-  if (isSupabaseConfigured && !user) {
+  if (isSupabaseConfigured && (!user || isRecoveryMode)) {
     return (
       <ThemeProvider theme={activeTheme}>
         <GlobalStyle />
         <BgAnimation aria-hidden="true" />
-        <AuthScreen onSignIn={signIn} onSignUp={signUp} />
+        <AuthScreen
+          onSignIn={signIn}
+          onSignUp={signUp}
+          onResetPassword={resetPassword}
+          onUpdatePassword={updatePassword}
+          isRecoveryMode={isRecoveryMode}
+        />
       </ThemeProvider>
     );
   }

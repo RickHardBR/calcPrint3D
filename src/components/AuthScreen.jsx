@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
-import { LogIn, UserPlus, Mail, Lock, User } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, User, KeyRound } from 'lucide-react';
 import { FenixLogo } from './FenixLogo';
 import { Input, InputGroup, Label } from './shared';
 
@@ -139,6 +139,21 @@ const Feedback = styled.div`
   color: ${({ theme }) => theme.colors.text};
 `;
 
+const LinkBtn = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  color: ${({ theme }) => theme.colors.primary};
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-end;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`;
+
 const translateAuthError = (message = '') => {
   const lower = message.toLowerCase();
   if (lower.includes('invalid login credentials')) {
@@ -159,17 +174,71 @@ const translateAuthError = (message = '') => {
 /**
  * Tela de Login e Cadastro do Fênix Calc - 3D.
  */
-export const AuthScreen = ({ onSignIn, onSignUp }) => {
-  const [mode, setMode] = useState('login');
+export const AuthScreen = ({
+  onSignIn,
+  onSignUp,
+  onResetPassword,
+  onUpdatePassword,
+  isRecoveryMode = false,
+}) => {
+  const [mode, setMode] = useState(isRecoveryMode ? 'update-password' : 'login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+
+  const activeMode = isRecoveryMode ? 'update-password' : mode;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFeedback(null);
+
+    if (activeMode === 'update-password') {
+      if (password.length < 6) {
+        setFeedback({ type: 'error', text: 'A nova senha deve ter pelo menos 6 caracteres.' });
+        return;
+      }
+      if (password !== confirmPassword) {
+        setFeedback({ type: 'error', text: 'As senhas não coincidem.' });
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const { error } = await onUpdatePassword({ password });
+        if (error) {
+          setFeedback({ type: 'error', text: translateAuthError(error.message) });
+        } else {
+          setFeedback({ type: 'success', text: 'Senha alterada com sucesso!' });
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    if (activeMode === 'reset') {
+      if (!email.trim()) {
+        setFeedback({ type: 'error', text: 'Informe seu e-mail para recuperar a senha.' });
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const { error } = await onResetPassword({ email });
+        if (error) {
+          setFeedback({ type: 'error', text: translateAuthError(error.message) });
+        } else {
+          setFeedback({
+            type: 'success',
+            text: 'Enviamos um link de redefinição de senha para o seu e-mail!',
+          });
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     if (!email.trim() || !password) {
       setFeedback({ type: 'error', text: 'Preencha e-mail e senha.' });
@@ -178,7 +247,7 @@ export const AuthScreen = ({ onSignIn, onSignUp }) => {
 
     setSubmitting(true);
     try {
-      if (mode === 'login') {
+      if (activeMode === 'login') {
         const { error } = await onSignIn({ email, password });
         if (error) {
           setFeedback({ type: 'error', text: translateAuthError(error.message) });
@@ -213,37 +282,39 @@ export const AuthScreen = ({ onSignIn, onSignUp }) => {
           </BrandSub>
         </BrandHeader>
 
-        <TabsRow role="tablist" aria-label="Modo de acesso">
-          <TabBtn
-            type="button"
-            role="tab"
-            aria-selected={mode === 'login'}
-            $active={mode === 'login'}
-            onClick={() => {
-              setMode('login');
-              setFeedback(null);
-            }}
-          >
-            <LogIn size={16} />
-            Entrar
-          </TabBtn>
-          <TabBtn
-            type="button"
-            role="tab"
-            aria-selected={mode === 'signup'}
-            $active={mode === 'signup'}
-            onClick={() => {
-              setMode('signup');
-              setFeedback(null);
-            }}
-          >
-            <UserPlus size={16} />
-            Criar Conta
-          </TabBtn>
-        </TabsRow>
+        {activeMode !== 'update-password' && (
+          <TabsRow role="tablist" aria-label="Modo de acesso">
+            <TabBtn
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'login'}
+              $active={activeMode === 'login'}
+              onClick={() => {
+                setMode('login');
+                setFeedback(null);
+              }}
+            >
+              <LogIn size={16} />
+              Entrar
+            </TabBtn>
+            <TabBtn
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'signup'}
+              $active={activeMode === 'signup'}
+              onClick={() => {
+                setMode('signup');
+                setFeedback(null);
+              }}
+            >
+              <UserPlus size={16} />
+              Criar Conta
+            </TabBtn>
+          </TabsRow>
+        )}
 
         <Form onSubmit={handleSubmit}>
-          {mode === 'signup' && (
+          {activeMode === 'signup' && (
             <InputGroup>
               <LabelRow htmlFor="auth-fullname">
                 <User size={14} />
@@ -260,38 +331,85 @@ export const AuthScreen = ({ onSignIn, onSignUp }) => {
             </InputGroup>
           )}
 
-          <InputGroup>
-            <LabelRow htmlFor="auth-email">
-              <Mail size={14} />
-              E-mail
-            </LabelRow>
-            <Input
-              id="auth-email"
-              type="email"
-              placeholder="seu@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
-          </InputGroup>
+          {activeMode !== 'update-password' && (
+            <InputGroup>
+              <LabelRow htmlFor="auth-email">
+                <Mail size={14} />
+                E-mail
+              </LabelRow>
+              <Input
+                id="auth-email"
+                type="email"
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </InputGroup>
+          )}
 
-          <InputGroup>
-            <LabelRow htmlFor="auth-password">
-              <Lock size={14} />
-              Senha
-            </LabelRow>
-            <Input
-              id="auth-password"
-              type="password"
-              placeholder="Mínimo 6 caracteres"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              minLength={6}
-              required
-            />
-          </InputGroup>
+          {activeMode !== 'reset' && (
+            <InputGroup>
+              <LabelRow htmlFor="auth-password">
+                <Lock size={14} />
+                {activeMode === 'update-password' ? 'Nova senha' : 'Senha'}
+              </LabelRow>
+              <Input
+                id="auth-password"
+                type="password"
+                placeholder="Mínimo 6 caracteres"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={activeMode === 'login' ? 'current-password' : 'new-password'}
+                minLength={6}
+                required
+              />
+            </InputGroup>
+          )}
+
+          {activeMode === 'update-password' && (
+            <InputGroup>
+              <LabelRow htmlFor="auth-confirm-password">
+                <Lock size={14} />
+                Confirmar nova senha
+              </LabelRow>
+              <Input
+                id="auth-confirm-password"
+                type="password"
+                placeholder="Repita a nova senha"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                autoComplete="new-password"
+                minLength={6}
+                required
+              />
+            </InputGroup>
+          )}
+
+          {activeMode === 'login' && (
+            <LinkBtn
+              type="button"
+              onClick={() => {
+                setMode('reset');
+                setFeedback(null);
+              }}
+            >
+              Esqueci minha senha / Trocar senha
+            </LinkBtn>
+          )}
+
+          {activeMode === 'reset' && (
+            <LinkBtn
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setFeedback(null);
+              }}
+            >
+              Voltar para o login
+            </LinkBtn>
+          )}
 
           {feedback && (
             <Feedback role="alert" $type={feedback.type}>
@@ -300,12 +418,22 @@ export const AuthScreen = ({ onSignIn, onSignUp }) => {
           )}
 
           <SubmitBtn type="submit" disabled={submitting}>
-            {mode === 'login' ? <LogIn size={18} /> : <UserPlus size={18} />}
+            {activeMode === 'login' ? (
+              <LogIn size={18} />
+            ) : activeMode === 'signup' ? (
+              <UserPlus size={18} />
+            ) : (
+              <KeyRound size={18} />
+            )}
             {submitting
               ? 'Aguarde...'
-              : mode === 'login'
+              : activeMode === 'login'
                 ? 'Entrar na Calculadora'
-                : 'Criar minha conta'}
+                : activeMode === 'signup'
+                  ? 'Criar minha conta'
+                  : activeMode === 'reset'
+                    ? 'Enviar link de recuperação'
+                    : 'Salvar nova senha'}
           </SubmitBtn>
         </Form>
       </AuthCard>

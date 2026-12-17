@@ -54,6 +54,7 @@ export const AuthProvider = ({ children }) => {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
   const loadSessionAndProfile = useCallback(async (nextSession) => {
     setSession(nextSession);
@@ -79,8 +80,11 @@ export const AuthProvider = ({ children }) => {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
+      (event, nextSession) => {
         if (!active) return;
+        if (event === 'PASSWORD_RECOVERY') {
+          setIsRecoveryMode(true);
+        }
         loadSessionAndProfile(nextSession || null);
       }
     );
@@ -121,6 +125,31 @@ export const AuthProvider = ({ children }) => {
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);
+    setIsRecoveryMode(false);
+  }, []);
+
+  const resetPassword = useCallback(async ({ email }) => {
+    if (!supabase) {
+      return { error: new Error('Supabase não configurado.') };
+    }
+    const redirectTo =
+      typeof window !== 'undefined' ? window.location.origin : undefined;
+    const { data, error } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo ? { redirectTo } : undefined
+    );
+    return { data, error };
+  }, []);
+
+  const updatePassword = useCallback(async ({ password }) => {
+    if (!supabase) {
+      return { error: new Error('Supabase não configurado.') };
+    }
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (!error) {
+      setIsRecoveryMode(false);
+    }
+    return { data, error };
   }, []);
 
   const updateProfile = useCallback(
@@ -157,11 +186,14 @@ export const AuthProvider = ({ children }) => {
       profile,
       loading,
       isAdmin,
+      isRecoveryMode,
       clientFilamentMultiplier,
       isSupabaseConfigured,
       signIn,
       signUp,
       signOut,
+      resetPassword,
+      updatePassword,
       updateProfile,
     }),
     [
@@ -170,10 +202,13 @@ export const AuthProvider = ({ children }) => {
       profile,
       loading,
       isAdmin,
+      isRecoveryMode,
       clientFilamentMultiplier,
       signIn,
       signUp,
       signOut,
+      resetPassword,
+      updatePassword,
       updateProfile,
     ]
   );
