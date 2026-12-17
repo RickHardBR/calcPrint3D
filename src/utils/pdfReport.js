@@ -228,6 +228,7 @@ export const generateClientReportPdfBytes = ({
   clientName = '',
   dateStr = '',
   sellerProfile = {},
+  clientFilamentMultiplier = 1,
 }) => {
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
@@ -265,7 +266,7 @@ export const generateClientReportPdfBytes = ({
       ? getEntryTotalBaseSalePrice(entry)
       : Number(entry.totals?.salePrice) || 0;
 
-    const unitWeight = formatClientWeight(entry.printWeightGrams);
+    const unitWeight = formatClientWeight(entry.printWeightGrams, clientFilamentMultiplier);
     const unitTime = formatClientDuration(
       (Number(entry.printTimeHours) || 0) * 60 + (Number(entry.printTimeMinutes) || 0)
     );
@@ -587,7 +588,7 @@ export const generateClientReportPdfBytes = ({
   drawRightAlignedText(cmds, {
     rightX: MARGIN + 260,
     y: y + 1,
-    text: formatClientWeight(summary.totalWeightGrams),
+    text: formatClientWeight(summary.totalWeightGrams, clientFilamentMultiplier),
     font: 'F2',
     size: 9.5,
     color: [0.059, 0.09, 0.165],

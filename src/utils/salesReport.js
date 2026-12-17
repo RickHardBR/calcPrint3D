@@ -46,13 +46,13 @@ export const formatPrintDuration = (totalMinutes) => {
   return `${hours}h ${String(rem).padStart(2, '0')}min`;
 };
 
-const CLIENT_FILAMENT_DISPLAY_MULTIPLIER = 2;
-
 /**
- * Formata peso de filamento exibido no relatório do cliente ("X grs", com multiplicador de exibição 2x).
+ * Formata peso de filamento exibido no relatório do cliente ("X grs").
+ * Para usuários comuns o multiplicador é 1; para o admin pode ser 2.
  */
-export const formatClientWeight = (grams) => {
-  const g = Math.max(0, Number(grams) || 0) * CLIENT_FILAMENT_DISPLAY_MULTIPLIER;
+export const formatClientWeight = (grams, multiplier = 1) => {
+  const safeMult = Number.isFinite(Number(multiplier)) && Number(multiplier) > 0 ? Number(multiplier) : 1;
+  const g = Math.max(0, Number(grams) || 0) * safeMult;
   const gFormatted = new Intl.NumberFormat('pt-BR', {
     maximumFractionDigits: 1,
   }).format(g);
@@ -340,6 +340,7 @@ export const generateClientReportText = ({
   clientName = '',
   dateStr = '',
   sellerProfile = {},
+  clientFilamentMultiplier = 1,
 }) => {
   const summary = summarizeSalesEntries(entries);
   const brandName = getReportBrandName(sellerProfile);
@@ -367,7 +368,7 @@ export const generateClientReportText = ({
       ? getEntryTotalBaseSalePrice(entry)
       : Number(entry.totals?.salePrice) || 0;
 
-    const entryWeight = formatClientWeight(entry.printWeightGrams);
+    const entryWeight = formatClientWeight(entry.printWeightGrams, clientFilamentMultiplier);
     const entryTime = formatClientDuration(
       (Number(entry.printTimeHours) || 0) * 60 + (Number(entry.printTimeMinutes) || 0)
     );
@@ -394,7 +395,7 @@ export const generateClientReportText = ({
   lines.push(
     `Totais: ${summary.totalUnits} ${
       summary.totalUnits === 1 ? 'peça' : 'peças'
-    } | Filamento: ${formatClientWeight(summary.totalWeightGrams)} | Tempo: ${formatClientDuration(
+    } | Filamento: ${formatClientWeight(summary.totalWeightGrams, clientFilamentMultiplier)} | Tempo: ${formatClientDuration(
       summary.totalPrintMinutes
     )}`
   );
@@ -601,6 +602,7 @@ export const generatePrintableReportHtml = ({
   dateStr = '',
   sellerProfile = {},
   attachmentImage = null,
+  clientFilamentMultiplier = 1,
 }) => {
   const summary = summarizeSalesEntries(entries);
   const date = escapeHtml(dateStr || new Date().toLocaleDateString('pt-BR'));
@@ -699,7 +701,7 @@ export const generatePrintableReportHtml = ({
               const subtotalPrice = hasExtras
                 ? getEntryTotalBaseSalePrice(entry)
                 : Number(entry.totals?.salePrice) || 0;
-              const unitWeight = formatClientWeight(entry.printWeightGrams);
+              const unitWeight = formatClientWeight(entry.printWeightGrams, clientFilamentMultiplier);
               const unitTime = formatClientDuration(
                 (Number(entry.printTimeHours) || 0) * 60 +
                   (Number(entry.printTimeMinutes) || 0)
@@ -743,7 +745,7 @@ export const generatePrintableReportHtml = ({
         <tfoot>
           <tr class="totals-row">
             <td><strong>Totais</strong></td>
-            <td class="num"><strong>${escapeHtml(formatClientWeight(summary.totalWeightGrams))}</strong></td>
+            <td class="num"><strong>${escapeHtml(formatClientWeight(summary.totalWeightGrams, clientFilamentMultiplier))}</strong></td>
             <td class="num"><strong>${escapeHtml(formatClientDuration(summary.totalPrintMinutes))}</strong></td>
             <td class="num"><strong>${escapeHtml(summary.totalUnits)}</strong></td>
             <td class="num">—</td>

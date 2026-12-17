@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styled, { ThemeProvider } from 'styled-components';
 import { darkTheme, lightTheme } from './styles/theme';
 import { GlobalStyle } from './styles/GlobalStyle';
@@ -8,6 +8,18 @@ import { Card, Title, InputGroup, Label, Input, Select, Row } from './components
 import { ResultSummary } from './components/ResultSummary';
 import { SalesReport } from './components/SalesReport';
 import { FenixLogo } from './components/FenixLogo';
+import { AuthScreen } from './components/AuthScreen';
+import { FilamentManager } from './components/FilamentManager';
+import { useAuth } from './contexts/useAuth';
+import {
+  checkFilamentStockAvailability,
+  createUserFilament,
+  deductFilamentStock,
+  deleteUserFilament,
+  fetchUserFilaments,
+  restockFilament,
+  updateUserFilament,
+} from './utils/filamentsService';
 import { calculateAdditionalItemsTotal } from './utils/additionalItems';
 import {
   EMPTY_SELLER_PROFILE,
@@ -15,7 +27,24 @@ import {
   saveSellerProfile,
 } from './utils/sellerProfile';
 import { buildSaleEntry, getEntryClientKey } from './utils/salesReport';
-import { Printer, Box, Clock, Zap, DollarSign, Sun, Moon, Pencil, Check, X } from 'lucide-react';
+import {
+  Printer,
+  Box,
+  Clock,
+  Zap,
+  DollarSign,
+  Sun,
+  Moon,
+  Pencil,
+  Check,
+  X,
+  LogOut,
+  ShieldCheck,
+  Calculator,
+  Package,
+  AlertTriangle,
+  Thermometer,
+} from 'lucide-react';
 
 const UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
@@ -87,6 +116,126 @@ const HeaderActions = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+`;
+
+const UserChip = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background-color: ${({ theme }) => theme.colors.surface};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.textLight};
+  max-width: 220px;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+const AdminBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: ${({ theme }) => theme.gradients.button};
+  color: ${({ theme }) => theme.colors.white};
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  flex-shrink: 0;
+`;
+
+const LoadingScreen = styled.div`
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: ${({ theme }) => theme.colors.textLight};
+  font-size: 0.95rem;
+`;
+
+const NavTabs = styled.nav`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+`;
+
+const NavTabBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid
+    ${({ theme, $active }) => ($active ? 'transparent' : theme.colors.border)};
+  background: ${({ theme, $active }) =>
+    $active ? theme.gradients.button : theme.colors.card};
+  color: ${({ theme, $active }) =>
+    $active ? theme.colors.white : theme.colors.text};
+  transition: transform 0.15s, border-color 0.15s;
+
+  &:hover {
+    transform: translateY(-1px);
+    ${({ $active, theme }) => (!$active ? `border-color: ${theme.colors.primary};` : '')}
+  }
+`;
+
+const StockInfoBox = styled.div`
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: ${({ theme }) => theme.colors.surface};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: ${({ theme }) => theme.colors.textLight};
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  strong {
+    color: ${({ theme }) => theme.colors.text};
+  }
+`;
+
+const StockAlertBanner = styled.div`
+  margin-top: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background-color: rgba(239, 68, 68, 0.14);
+  border: 1px solid #ef4444;
+  color: ${({ theme }) => theme.colors.text};
+  font-size: 0.84rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  svg {
+    color: #ef4444;
+    flex-shrink: 0;
+  }
 `;
 
 const ThemeButton = styled.button`
@@ -231,7 +380,92 @@ const createEmptyAdditionalItem = (id) => ({
 });
 
 function App() {
+  const {
+    user,
+    loading: authLoading,
+    isAdmin,
+    clientFilamentMultiplier,
+    isSupabaseConfigured,
+    signIn,
+    signUp,
+    signOut,
+  } = useAuth();
   const [themeMode, setThemeMode] = useState(getInitialThemeMode);
+  const [activePage, setActivePage] = useState('calculator');
+  const [userFilaments, setUserFilaments] = useState([]);
+  const [filamentsLoading, setFilamentsLoading] = useState(false);
+  const [selectedStockFilamentId, setSelectedStockFilamentId] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadFilaments = async () => {
+      if (!user?.id) {
+        if (active) setUserFilaments([]);
+        return;
+      }
+      setFilamentsLoading(true);
+      const { data } = await fetchUserFilaments(user.id);
+      if (!active) return;
+      setUserFilaments(data || []);
+      setFilamentsLoading(false);
+    };
+    loadFilaments();
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  const selectedStockFilament = useMemo(
+    () => userFilaments.find((f) => f.id === selectedStockFilamentId) || null,
+    [userFilaments, selectedStockFilamentId]
+  );
+
+  const handleSelectStockFilament = (filamentId) => {
+    setSelectedStockFilamentId(filamentId);
+    const found = userFilaments.find((f) => f.id === filamentId);
+    if (found) {
+      setFilamentPriceKg(found.price_per_kg ?? 110);
+    }
+  };
+
+  const handleCreateFilament = async (form) => {
+    const res = await createUserFilament(user?.id, form);
+    if (!res.error && res.data) {
+      setUserFilaments((prev) => [res.data, ...prev]);
+    }
+    return res;
+  };
+
+  const handleUpdateFilament = async (filamentId, form) => {
+    const res = await updateUserFilament(filamentId, form);
+    if (!res.error && res.data) {
+      setUserFilaments((prev) =>
+        prev.map((item) => (item.id === filamentId ? res.data : item))
+      );
+    }
+    return res;
+  };
+
+  const handleDeleteFilament = async (filamentId) => {
+    const res = await deleteUserFilament(filamentId);
+    if (!res.error) {
+      setUserFilaments((prev) => prev.filter((item) => item.id !== filamentId));
+      if (selectedStockFilamentId === filamentId) {
+        setSelectedStockFilamentId('');
+      }
+    }
+    return res;
+  };
+
+  const handleRestockFilament = async (filament, addedGrams) => {
+    const res = await restockFilament(filament, addedGrams);
+    if (!res.error && res.data) {
+      setUserFilaments((prev) =>
+        prev.map((item) => (item.id === filament.id ? res.data : item))
+      );
+    }
+    return res;
+  };
   const [selectedPrinter, setSelectedPrinter] = useState(printers[0].id);
   const [powerW, setPowerW] = useState(printers[0].powerW);
 
@@ -339,12 +573,25 @@ function App() {
     }
   };
 
-  const handleAddSaleItem = (entry) => {
+  const handleAddSaleItem = async (entry) => {
     setSalesList((prev) => {
       const next = [...prev, entry];
       persistSalesList(next);
       return next;
     });
+
+    if (selectedStockFilament) {
+      const usedGrams =
+        (Number(entry.printWeightGrams) || 0) * Math.max(1, Number(entry.quantity) || 1);
+      if (usedGrams > 0) {
+        const res = await deductFilamentStock(selectedStockFilament, usedGrams);
+        if (!res.error && res.data) {
+          setUserFilaments((prev) =>
+            prev.map((item) => (item.id === selectedStockFilament.id ? res.data : item))
+          );
+        }
+      }
+    }
   };
 
   const handleRemoveSaleItem = (id) => {
@@ -576,6 +823,28 @@ function App() {
     setPieceQuantity('1');
   };
 
+  if (isSupabaseConfigured && authLoading) {
+    return (
+      <ThemeProvider theme={activeTheme}>
+        <GlobalStyle />
+        <LoadingScreen>
+          <FenixLogo size={48} />
+          <span>Verificando sua sessão...</span>
+        </LoadingScreen>
+      </ThemeProvider>
+    );
+  }
+
+  if (isSupabaseConfigured && !user) {
+    return (
+      <ThemeProvider theme={activeTheme}>
+        <GlobalStyle />
+        <BgAnimation aria-hidden="true" />
+        <AuthScreen onSignIn={signIn} onSignUp={signUp} />
+      </ThemeProvider>
+    );
+  }
+
   return (
     <ThemeProvider theme={activeTheme}>
       <GlobalStyle />
@@ -585,6 +854,17 @@ function App() {
         <HeaderInner>
           <FenixLogo size={42} />
           <HeaderActions>
+            {user && (
+              <UserChip title={user.email}>
+                <span>{user.email}</span>
+                {isAdmin && (
+                  <AdminBadge>
+                    <ShieldCheck size={11} />
+                    Admin
+                  </AdminBadge>
+                )}
+              </UserChip>
+            )}
             <ThemeButton
               type="button"
               onClick={toggleTheme}
@@ -594,15 +874,56 @@ function App() {
               {themeMode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               {themeMode === 'dark' ? 'Claro' : 'Escuro'}
             </ThemeButton>
+            {user && (
+              <ThemeButton
+                type="button"
+                onClick={signOut}
+                aria-label="Sair da conta"
+                title="Sair da conta"
+              >
+                <LogOut size={16} />
+                Sair
+              </ThemeButton>
+            )}
           </HeaderActions>
         </HeaderInner>
       </HeaderBar>
 
       <Container>
-        <Intro>
-          Precifique suas impressões 3D com precisão. Calcule o preço ideal de venda considerando
-          filamento, consumo elétrico, desgaste, margem de lucro e itens adicionais.
-        </Intro>
+        <NavTabs aria-label="Navegação principal">
+          <NavTabBtn
+            type="button"
+            $active={activePage === 'calculator'}
+            onClick={() => setActivePage('calculator')}
+          >
+            <Calculator size={16} />
+            Calculadora
+          </NavTabBtn>
+          <NavTabBtn
+            type="button"
+            $active={activePage === 'filaments'}
+            onClick={() => setActivePage('filaments')}
+          >
+            <Package size={16} />
+            Filamentos & Estoque ({userFilaments.length})
+          </NavTabBtn>
+        </NavTabs>
+
+        {activePage === 'filaments' ? (
+          <FilamentManager
+            filaments={userFilaments}
+            loading={filamentsLoading}
+            onCreate={handleCreateFilament}
+            onUpdate={handleUpdateFilament}
+            onDelete={handleDeleteFilament}
+            onRestock={handleRestockFilament}
+          />
+        ) : (
+          <>
+            <Intro>
+              Precifique suas impressões 3D com precisão. Calcule o preço ideal de venda considerando
+              filamento, consumo elétrico, desgaste, margem de lucro e itens adicionais.
+            </Intro>
 
         {editingSaleItem && (
           <EditModeBanner role="region" aria-label="Modo de edição da peça">
@@ -657,6 +978,24 @@ function App() {
 
         <Card>
           <Title><Box size={20} /> Filamento e Material</Title>
+          {userFilaments.length > 0 && (
+            <Row style={{ marginBottom: 14 }}>
+              <InputGroup>
+                <Label>Filamento do Meu Estoque (baixa automática ao adicionar peça)</Label>
+                <Select
+                  value={selectedStockFilamentId}
+                  onChange={(e) => handleSelectStockFilament(e.target.value)}
+                >
+                  <option value="">Usar configuração manual abaixo</option>
+                  {userFilaments.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.brand || f.material_type}) — {(Number(f.stock_grams) || 0).toFixed(0)}g / {(Number(f.remaining_meters) || 0).toFixed(0)}m
+                    </option>
+                  ))}
+                </Select>
+              </InputGroup>
+            </Row>
+          )}
           <Row>
             <InputGroup>
               <Label>Marca</Label>
@@ -683,6 +1022,35 @@ function App() {
               />
             </InputGroup>
           </Row>
+          {selectedStockFilament && (() => {
+            const reqGrams =
+              (parseFloat(printWeightGrams) || 0) * Math.max(1, parseInt(pieceQuantity, 10) || 1);
+            const stockCheck = checkFilamentStockAvailability(selectedStockFilament, reqGrams);
+            return (
+              <>
+                <StockInfoBox>
+                  <span>
+                    <Thermometer size={14} />
+                    Bico: <strong>{selectedStockFilament.temp_nozzle_min ?? '?'}–{selectedStockFilament.temp_nozzle_max ?? '?'}°C</strong> · Mesa: <strong>{selectedStockFilament.temp_bed ?? '?'}°C</strong>
+                  </span>
+                  <span>
+                    Disponível: <strong>{stockCheck.availableGrams.toFixed(0)} g</strong> ({stockCheck.availableMeters.toFixed(1)} m)
+                  </span>
+                </StockInfoBox>
+                {!stockCheck.hasEnough && (
+                  <StockAlertBanner role="alert">
+                    <AlertTriangle size={18} />
+                    <div>
+                      <strong>Filamento insuficiente em estoque!</strong> Esta impressão precisa de{' '}
+                      <strong>{stockCheck.requiredGrams.toFixed(0)} g</strong> ({stockCheck.estimatedMeters.toFixed(1)} m), mas há apenas{' '}
+                      <strong>{stockCheck.availableGrams.toFixed(0)} g</strong> disponíveis (faltam{' '}
+                      <strong>{stockCheck.missingGrams.toFixed(0)} g</strong>).
+                    </div>
+                  </StockAlertBanner>
+                )}
+              </>
+            );
+          })()}
         </Card>
 
         <Card>
@@ -821,7 +1189,11 @@ function App() {
           onStartEditItem={handleStartEditSaleItem}
           onSaveEditItem={handleSaveEditSaleItem}
           onCancelEditItem={handleCancelEditSaleItem}
+          isAdmin={isAdmin}
+          clientFilamentMultiplier={clientFilamentMultiplier}
         />
+          </>
+        )}
 
         <Footer>
           &copy; {new Date().getFullYear()} Fênix Calc - 3D · Desenvolvido por RickHardBR. Todos os direitos reservados.
