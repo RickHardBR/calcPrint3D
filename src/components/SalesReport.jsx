@@ -748,7 +748,6 @@ export const SalesReport = ({
   onSaveEditItem,
   onCancelEditItem,
   isAdmin = false,
-  clientFilamentMultiplier = 1,
   savedOrders = [],
   ordersLoading = false,
   editingOrder = null,
@@ -993,7 +992,6 @@ export const SalesReport = ({
             orderNumber: activeOrderNumber,
             dateStr,
             sellerProfile,
-            clientFilamentMultiplier,
           });
 
     const ok = await copyTextToClipboard(text);
@@ -1019,7 +1017,6 @@ export const SalesReport = ({
       clientName: activeClientName,
       dateStr,
       sellerProfile,
-      clientFilamentMultiplier,
     });
     const shareMessage = `Olá${activeClientName ? ` ${activeClientName}` : ''}! Segue o orçamento em PDF de ${brandName} (Total: ${formatCurrency(
       clientSummary.totalSalePrice
@@ -1079,7 +1076,6 @@ export const SalesReport = ({
       dateStr: activeReportDate,
       sellerProfile,
       attachmentImage,
-      clientFilamentMultiplier,
     });
 
     const win = window.open('', '_blank', 'width=960,height=720');
@@ -1428,10 +1424,7 @@ export const SalesReport = ({
                   const subtotalPrice = hasExtras
                     ? getEntryTotalBaseSalePrice(entry)
                     : Number(entry.totals?.salePrice) || 0;
-                  const unitWeight = formatClientWeight(
-                    entry.printWeightGrams,
-                    clientFilamentMultiplier
-                  );
+                  const unitWeight = formatClientWeight(entry.printWeightGrams);
                   const unitTime = formatClientDuration(
                     (Number(entry.printTimeHours) || 0) * 60 +
                       (Number(entry.printTimeMinutes) || 0)
@@ -1474,7 +1467,7 @@ export const SalesReport = ({
                 <tr>
                   <td>Totais</td>
                   <td className="num">
-                    {formatClientWeight(clientSummary.totalWeightGrams, clientFilamentMultiplier)}
+                    {formatClientWeight(clientSummary.totalWeightGrams)}
                   </td>
                   <td className="num">{formatClientDuration(clientSummary.totalPrintMinutes)}</td>
                   <td className="num">{clientSummary.totalUnits}</td>

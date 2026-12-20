@@ -391,7 +391,6 @@ function App() {
     loading: authLoading,
     isAdmin,
     isRecoveryMode,
-    clientFilamentMultiplier,
     isSupabaseConfigured,
     signIn,
     signUp,
@@ -1308,7 +1307,6 @@ function App() {
           onSaveEditItem={handleSaveEditSaleItem}
           onCancelEditItem={handleCancelEditSaleItem}
           isAdmin={isAdmin}
-          clientFilamentMultiplier={clientFilamentMultiplier}
           savedOrders={savedOrders}
           ordersLoading={ordersLoading}
           editingOrder={editingOrder}

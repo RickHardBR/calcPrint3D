@@ -7,9 +7,3 @@ export const isAdminEmail = (email) => {
 
 export const resolveIsAdmin = (profile, user) =>
   Boolean(profile?.is_admin) || isAdminEmail(user?.email);
-
-export const resolveClientFilamentMultiplier = (profile, user) => {
-  if (!resolveIsAdmin(profile, user)) return 1;
-  const parsed = Number(profile?.client_filament_multiplier);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 2;
-};

@@ -3,7 +3,6 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { AuthContext } from './useAuth';
 import {
   isAdminEmail,
-  resolveClientFilamentMultiplier,
   resolveIsAdmin,
 } from '../utils/adminConfig';
 
@@ -37,7 +36,7 @@ const ensureUserProfile = async (user) => {
       email,
       full_name: fullName,
       is_admin: isAdmin,
-      client_filament_multiplier: isAdmin ? 2 : 1,
+      client_filament_multiplier: 1,
     })
     .select('*')
     .single();
@@ -174,10 +173,6 @@ export const AuthProvider = ({ children }) => {
 
   const user = session?.user || null;
   const isAdmin = useMemo(() => resolveIsAdmin(profile, user), [profile, user]);
-  const clientFilamentMultiplier = useMemo(
-    () => resolveClientFilamentMultiplier(profile, user),
-    [profile, user]
-  );
 
   const value = useMemo(
     () => ({
@@ -187,7 +182,6 @@ export const AuthProvider = ({ children }) => {
       loading,
       isAdmin,
       isRecoveryMode,
-      clientFilamentMultiplier,
       isSupabaseConfigured,
       signIn,
       signUp,
@@ -203,7 +197,6 @@ export const AuthProvider = ({ children }) => {
       loading,
       isAdmin,
       isRecoveryMode,
-      clientFilamentMultiplier,
       signIn,
       signUp,
       signOut,
