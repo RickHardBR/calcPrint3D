@@ -20,6 +20,11 @@ import {
   restockFilament,
   updateUserFilament,
 } from './utils/filamentsService';
+import {
+  createSavedOrder,
+  deleteSavedOrder,
+  fetchSavedOrders,
+} from './utils/ordersService';
 import { calculateAdditionalItemsTotal } from './utils/additionalItems';
 import {
   EMPTY_SELLER_PROFILE,
@@ -398,6 +403,8 @@ function App() {
   const [userFilaments, setUserFilaments] = useState([]);
   const [filamentsLoading, setFilamentsLoading] = useState(false);
   const [selectedStockFilamentId, setSelectedStockFilamentId] = useState('');
+  const [savedOrders, setSavedOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -412,11 +419,54 @@ function App() {
       setUserFilaments(data || []);
       setFilamentsLoading(false);
     };
+    const loadOrders = async () => {
+      setOrdersLoading(true);
+      const { data } = await fetchSavedOrders(user?.id);
+      if (!active) return;
+      setSavedOrders(data || []);
+      setOrdersLoading(false);
+    };
     loadFilaments();
+    loadOrders();
     return () => {
       active = false;
     };
   }, [user?.id]);
+
+  const handleSaveOrder = async ({ clientName: orderClient, entries, notes, clientKey = null }) => {
+    const res = await createSavedOrder({
+      userId: user?.id,
+      clientName: orderClient,
+      entries,
+      notes,
+      existingOrders: savedOrders,
+    });
+    if (!res.error && res.data) {
+      setSavedOrders((prev) => [res.data, ...prev]);
+      if (clientKey) {
+        setSalesList((prev) => {
+          const next = prev.filter((item) => getEntryClientKey(item) !== clientKey);
+          persistSalesList(next);
+          return next;
+        });
+      } else {
+        setSalesList([]);
+        persistSalesList([]);
+      }
+      setEditingSaleId(null);
+      setPieceName('');
+      setPieceQuantity('1');
+    }
+    return res;
+  };
+
+  const handleDeleteSavedOrder = async (orderId) => {
+    const res = await deleteSavedOrder(orderId, user?.id);
+    if (!res.error) {
+      setSavedOrders((prev) => prev.filter((order) => order.id !== orderId));
+    }
+    return res;
+  };
 
   const selectedStockFilament = useMemo(
     () => userFilaments.find((f) => f.id === selectedStockFilamentId) || null,
@@ -1200,6 +1250,10 @@ function App() {
           onCancelEditItem={handleCancelEditSaleItem}
           isAdmin={isAdmin}
           clientFilamentMultiplier={clientFilamentMultiplier}
+          savedOrders={savedOrders}
+          ordersLoading={ordersLoading}
+          onSaveOrder={handleSaveOrder}
+          onDeleteSavedOrder={handleDeleteSavedOrder}
         />
           </>
         )}

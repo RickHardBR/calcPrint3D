@@ -4,17 +4,21 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
   FileText,
+  History,
   ListPlus,
   MessageCircle,
   Pencil,
   Printer,
+  Save,
   Trash2,
   X,
 } from 'lucide-react';
 import { Card, Input, InputGroup, Label, Title } from './shared';
 import { SellerProfileForm } from './SellerProfileForm';
 import { PrintImageModal } from './PrintImageModal';
+import { ClientSearchFilter } from './ClientSearchFilter';
 import {
   buildSaleEntry,
   copyTextToClipboard,
@@ -159,6 +163,25 @@ const ListHeaderActions = styled.div`
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+`;
+
+const ListFilterRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: ${({ theme }) => theme.colors.card};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+`;
+
+const ListFilterLabel = styled.label`
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.textLight};
+  white-space: nowrap;
 `;
 
 const ClearButton = styled.button`
@@ -550,7 +573,7 @@ const NotesPreview = styled.div`
 const FilterBar = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 14px;
   padding: 10px 12px;
@@ -559,29 +582,11 @@ const FilterBar = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border};
 `;
 
-const FilterLabel = styled.span`
-  font-size: 0.8rem;
+const FilterLabel = styled.label`
+  font-size: 0.82rem;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.textLight};
-  margin-right: 4px;
-`;
-
-const ClientChip = styled.button`
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid ${({ theme, $active }) => ($active ? 'transparent' : theme.colors.border)};
-  background: ${({ theme, $active }) =>
-    $active ? theme.gradients.button : theme.colors.card};
-  color: ${({ theme, $active }) => ($active ? theme.colors.white : theme.colors.text)};
-  transition: transform 0.12s, border-color 0.15s;
-
-  &:hover {
-    transform: translateY(-1px);
-    ${({ $active, theme }) => (!$active ? `border-color: ${theme.colors.primary};` : '')}
-  }
+  white-space: nowrap;
 `;
 
 const ActiveClientBanner = styled.div`
@@ -591,6 +596,131 @@ const ActiveClientBanner = styled.div`
 
   strong {
     color: ${({ theme }) => theme.colors.text};
+  }
+`;
+
+const SaveOrderButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: none;
+  background: ${({ theme }) => theme.gradients.success};
+  color: ${({ theme }) => theme.colors.white};
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s, opacity 0.15s;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.07);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+`;
+
+const ViewingOrderBanner = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background-color: ${({ theme }) => `${theme.colors.primary}18`};
+  border: 1.5px solid ${({ theme }) => theme.colors.primary};
+  font-size: 0.84rem;
+  color: ${({ theme }) => theme.colors.text};
+`;
+
+const OrderNumberBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: ${({ theme }) => theme.gradients.button};
+  color: ${({ theme }) => theme.colors.white};
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+`;
+
+const OrdersSection = styled.div`
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const OrdersHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+`;
+
+const OrdersTitle = styled.h4`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: ${({ theme }) => theme.colors.text};
+
+  svg {
+    color: ${({ theme }) => theme.colors.primary};
+  }
+`;
+
+const OrdersList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+`;
+
+const OrderCardRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: ${({ theme }) => theme.colors.surface};
+  border: 1.5px solid
+    ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border)};
+`;
+
+const OrderCardInfo = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    color: ${({ theme }) => theme.colors.text};
+  }
+
+  span {
+    font-size: 0.78rem;
+    color: ${({ theme }) => theme.colors.textLight};
   }
 `;
 
@@ -619,6 +749,10 @@ export const SalesReport = ({
   onCancelEditItem,
   isAdmin = false,
   clientFilamentMultiplier = 1,
+  savedOrders = [],
+  ordersLoading = false,
+  onSaveOrder,
+  onDeleteSavedOrder,
 }) => {
   const [localPieceName, setLocalPieceName] = useState('');
   const [localClientName, setLocalClientName] = useState('');
@@ -637,11 +771,15 @@ export const SalesReport = ({
   const setPieceQuantity = onPieceQuantityChange || setLocalPieceQuantity;
 
   const [activeTab, setActiveTab] = useState('client');
+  const [listClientFilter, setListClientFilter] = useState('__all__');
   const [selectedClientKey, setSelectedClientKey] = useState(null);
   const [sellerFilterKey, setSellerFilterKey] = useState('__all__');
   const [copiedTab, setCopiedTab] = useState(null);
   const [actionNotice, setActionNotice] = useState('');
   const [printModalType, setPrintModalType] = useState(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [ordersClientFilter, setOrdersClientFilter] = useState('__all__');
+  const [viewingOrderId, setViewingOrderId] = useState(null);
   const copyTimerRef = useRef(null);
 
   useEffect(() => {
@@ -651,6 +789,26 @@ export const SalesReport = ({
   }, []);
 
   const clientGroups = useMemo(() => groupEntriesByClient(salesList), [salesList]);
+
+  const validListClientFilter = useMemo(() => {
+    if (salesList.length === 0 || listClientFilter === '__all__') return '__all__';
+    return clientGroups.some((g) => g.key === listClientFilter) ? listClientFilter : '__all__';
+  }, [salesList.length, listClientFilter, clientGroups]);
+
+  const filteredSalesList = useMemo(() => {
+    if (validListClientFilter === '__all__') return salesList;
+    return salesList.filter((item) => getEntryClientKey(item) === validListClientFilter);
+  }, [salesList, validListClientFilter]);
+
+  const handleListClientFilterChange = (nextKey) => {
+    setListClientFilter(nextKey);
+    if (nextKey === '__all__') {
+      setSellerFilterKey('__all__');
+    } else {
+      setSelectedClientKey(nextKey);
+      setSellerFilterKey(nextKey);
+    }
+  };
 
   const currentSingleEntry = useMemo(
     () =>
@@ -664,20 +822,59 @@ export const SalesReport = ({
     [pieceName, clientName, pieceQuantity, currentEntryData]
   );
 
+  const viewingOrder = useMemo(
+    () => savedOrders.find((o) => o.id === viewingOrderId) || null,
+    [savedOrders, viewingOrderId]
+  );
+
+  const savedOrderClientGroups = useMemo(() => {
+    const map = new Map();
+    savedOrders.forEach((order) => {
+      const label = (order.clientName || '').trim() || 'Sem cliente';
+      const key = label.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { key, label, entries: [] });
+      }
+      map.get(key).entries.push(order);
+    });
+    return Array.from(map.values());
+  }, [savedOrders]);
+
+  const validOrdersClientFilter = useMemo(() => {
+    if (savedOrders.length === 0 || ordersClientFilter === '__all__') return '__all__';
+    return savedOrderClientGroups.some((g) => g.key === ordersClientFilter)
+      ? ordersClientFilter
+      : '__all__';
+  }, [savedOrders.length, ordersClientFilter, savedOrderClientGroups]);
+
+  const filteredSavedOrders = useMemo(() => {
+    if (validOrdersClientFilter === '__all__') return savedOrders;
+    return savedOrders.filter((order) => {
+      const label = (order.clientName || '').trim() || 'Sem cliente';
+      return label.toLowerCase() === validOrdersClientFilter;
+    });
+  }, [savedOrders, validOrdersClientFilter]);
+
   const activeClientGroup = useMemo(() => {
     if (salesList.length === 0) return null;
     return clientGroups.find((g) => g.key === selectedClientKey) || clientGroups[0] || null;
   }, [salesList.length, clientGroups, selectedClientKey]);
 
-  const clientEntries = useMemo(
-    () => (activeClientGroup ? activeClientGroup.entries : [currentSingleEntry]),
-    [activeClientGroup, currentSingleEntry]
-  );
+  const clientEntries = useMemo(() => {
+    if (viewingOrder) return viewingOrder.entries || [];
+    return activeClientGroup ? activeClientGroup.entries : [currentSingleEntry];
+  }, [viewingOrder, activeClientGroup, currentSingleEntry]);
 
-  const activeClientName = activeClientGroup
-    ? activeClientGroup.clientName
-    : clientName.trim();
+  const activeClientName = viewingOrder
+    ? viewingOrder.clientName || ''
+    : activeClientGroup
+      ? activeClientGroup.clientName
+      : clientName.trim();
   const activeClientKey = activeClientGroup ? activeClientGroup.key : null;
+  const activeOrderNumber = viewingOrder ? viewingOrder.orderNumber || '' : '';
+  const activeReportDate = viewingOrder
+    ? viewingOrder.dateStr || new Date().toLocaleDateString('pt-BR')
+    : new Date().toLocaleDateString('pt-BR');
 
   const clientSummary = useMemo(
     () => summarizeSalesEntries(clientEntries),
@@ -690,12 +887,14 @@ export const SalesReport = ({
   }, [salesList.length, sellerFilterKey, clientGroups]);
 
   const sellerEntries = useMemo(() => {
+    if (viewingOrder) return viewingOrder.entries || [];
     if (salesList.length === 0) return [currentSingleEntry];
     if (validSellerKey === '__all__') return salesList;
     return clientGroups.find((g) => g.key === validSellerKey)?.entries || salesList;
-  }, [salesList, validSellerKey, clientGroups, currentSingleEntry]);
+  }, [viewingOrder, salesList, validSellerKey, clientGroups, currentSingleEntry]);
 
   const sellerClientName = useMemo(() => {
+    if (viewingOrder) return viewingOrder.clientName || '';
     if (salesList.length === 0) return clientName.trim();
     if (validSellerKey === '__all__') {
       return clientGroups.length > 1
@@ -703,7 +902,7 @@ export const SalesReport = ({
         : clientGroups[0]?.clientName || '';
     }
     return clientGroups.find((g) => g.key === validSellerKey)?.clientName || '';
-  }, [salesList.length, validSellerKey, clientGroups, clientName]);
+  }, [viewingOrder, salesList.length, validSellerKey, clientGroups, clientName]);
 
   const sellerSummary = useMemo(
     () => summarizeSalesEntries(sellerEntries),
@@ -731,20 +930,60 @@ export const SalesReport = ({
     }
   };
 
+  const handleSaveCurrentOrder = async () => {
+    if (!onSaveOrder || filteredSalesList.length === 0) return;
+    setActionNotice('');
+    setSavingOrder(true);
+    try {
+      const targetClientKey =
+        validListClientFilter !== '__all__' ? validListClientFilter : null;
+      const targetClientName = targetClientKey
+        ? clientGroups.find((g) => g.key === targetClientKey)?.clientName || ''
+        : clientGroups.length === 1
+          ? clientGroups[0]?.clientName || ''
+          : clientName.trim();
+
+      const res = await onSaveOrder({
+        clientName: targetClientName,
+        entries: filteredSalesList,
+        notes: sellerProfile?.notes || '',
+        clientKey: targetClientKey,
+      });
+
+      if (res?.error) {
+        setActionNotice(
+          `Não foi possível salvar o pedido: ${res.error.message || 'tente novamente.'}`
+        );
+      } else if (res?.data) {
+        setViewingOrderId(null);
+        setListClientFilter('__all__');
+        setActionNotice(
+          `Pedido ${res.data.orderNumber} salvo${
+            res.data.clientName ? ` para ${res.data.clientName}` : ''
+          }! Lista de vendas limpa automaticamente.`
+        );
+      }
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
   const handleCopyReport = async (type) => {
     setActionNotice('');
-    const dateStr = new Date().toLocaleDateString('pt-BR');
+    const dateStr = activeReportDate;
     const text =
       type === 'seller'
         ? generateSellerReportText({
             entries: sellerEntries,
             clientName: sellerClientName,
+            orderNumber: activeOrderNumber,
             dateStr,
             sellerProfile,
           })
         : generateClientReportText({
             entries: clientEntries,
             clientName: activeClientName,
+            orderNumber: activeOrderNumber,
             dateStr,
             sellerProfile,
             clientFilamentMultiplier,
@@ -829,7 +1068,8 @@ export const SalesReport = ({
       type,
       entries: isSeller ? sellerEntries : clientEntries,
       clientName: isSeller ? sellerClientName : activeClientName,
-      dateStr: new Date().toLocaleDateString('pt-BR'),
+      orderNumber: activeOrderNumber,
+      dateStr: activeReportDate,
       sellerProfile,
       attachmentImage,
       clientFilamentMultiplier,
@@ -960,23 +1200,80 @@ export const SalesReport = ({
       {salesList.length > 0 ? (
         <ListCard>
           <ListHeader>
-            <ListTitle>Lista de Venda ({salesList.length} {salesList.length === 1 ? 'item' : 'itens'})</ListTitle>
+            <ListTitle>
+              Lista de Venda (
+              {validListClientFilter === '__all__'
+                ? `${salesList.length} ${salesList.length === 1 ? 'item' : 'itens'}`
+                : `${filteredSalesList.length} de ${salesList.length} itens`}
+              )
+            </ListTitle>
             <ListHeaderActions>
-              {clientGroups.length > 1 && activeClientKey && onRemoveClientFromList && (
+              {onSaveOrder && (
+                <SaveOrderButton
+                  type="button"
+                  disabled={savingOrder || filteredSalesList.length === 0}
+                  onClick={handleSaveCurrentOrder}
+                >
+                  <Save size={15} />
+                  {savingOrder
+                    ? 'Salvando...'
+                    : validListClientFilter !== '__all__'
+                      ? 'Salvar Pedido do Cliente'
+                      : 'Salvar Pedido'}
+                </SaveOrderButton>
+              )}
+              {validListClientFilter !== '__all__' && onRemoveClientFromList && (
                 <ClearButton
                   type="button"
-                  onClick={() => onRemoveClientFromList(activeClientKey)}
+                  onClick={() => onRemoveClientFromList(validListClientFilter)}
                 >
                   Limpar cliente
                 </ClearButton>
               )}
+              {validListClientFilter === '__all__' &&
+                clientGroups.length > 1 &&
+                activeClientKey &&
+                onRemoveClientFromList && (
+                  <ClearButton
+                    type="button"
+                    onClick={() => onRemoveClientFromList(activeClientKey)}
+                  >
+                    Limpar cliente
+                  </ClearButton>
+                )}
               <ClearButton type="button" onClick={onClearList}>
                 {clientGroups.length > 1 ? 'Limpar tudo' : 'Limpar Lista'}
               </ClearButton>
             </ListHeaderActions>
           </ListHeader>
+
+          <ListFilterRow>
+            <ListFilterLabel htmlFor="sales-client-filter">
+              Filtrar pedidos por cliente:
+            </ListFilterLabel>
+            <ClientSearchFilter
+              id="sales-client-filter"
+              groups={clientGroups}
+              value={validListClientFilter}
+              onChange={handleListClientFilterChange}
+              allowAll
+              allLabel="Todos os clientes"
+              totalCount={salesList.length}
+              placeholder="Buscar cliente..."
+              ariaLabel="Filtrar pedidos por cliente"
+            />
+            {validListClientFilter !== '__all__' && (
+              <ClearButton
+                type="button"
+                onClick={() => handleListClientFilterChange('__all__')}
+              >
+                Mostrar todos
+              </ClearButton>
+            )}
+          </ListFilterRow>
+
           <ListItems>
-            {salesList.map((item) => {
+            {filteredSalesList.map((item) => {
               const isEditing = item.id === editingSaleId;
               return (
                 <ListItemRow key={item.id} $editing={isEditing}>
@@ -1048,19 +1345,19 @@ export const SalesReport = ({
       {activeTab === 'client' ? (
         <PreviewBox role="tabpanel" aria-labelledby="tab-client">
           {clientGroups.length > 1 && (
-            <FilterBar role="group" aria-label="Selecionar cliente do orçamento">
-              <FilterLabel>Orçamento para:</FilterLabel>
-              {clientGroups.map((group) => (
-                <ClientChip
-                  key={group.key}
-                  type="button"
-                  $active={group.key === activeClientKey}
-                  aria-pressed={group.key === activeClientKey}
-                  onClick={() => setSelectedClientKey(group.key)}
-                >
-                  {group.label} ({group.entries.length})
-                </ClientChip>
-              ))}
+            <FilterBar>
+              <FilterLabel htmlFor="client-report-search">
+                Orçamento para:
+              </FilterLabel>
+              <ClientSearchFilter
+                id="client-report-search"
+                groups={clientGroups}
+                value={activeClientKey || ''}
+                onChange={(nextKey) => setSelectedClientKey(nextKey)}
+                allowAll={false}
+                placeholder="Buscar cliente..."
+                ariaLabel="Selecionar cliente do orçamento"
+              />
             </FilterBar>
           )}
 
@@ -1208,27 +1505,21 @@ export const SalesReport = ({
       ) : (
         <PreviewBox role="tabpanel" aria-labelledby="tab-seller">
           {clientGroups.length > 1 && (
-            <FilterBar role="group" aria-label="Filtrar vendas por cliente">
-              <FilterLabel>Filtrar vendas:</FilterLabel>
-              <ClientChip
-                type="button"
-                $active={validSellerKey === '__all__'}
-                aria-pressed={validSellerKey === '__all__'}
-                onClick={() => setSellerFilterKey('__all__')}
-              >
-                Todos ({salesList.length})
-              </ClientChip>
-              {clientGroups.map((group) => (
-                <ClientChip
-                  key={group.key}
-                  type="button"
-                  $active={validSellerKey === group.key}
-                  aria-pressed={validSellerKey === group.key}
-                  onClick={() => setSellerFilterKey(group.key)}
-                >
-                  {group.label} ({group.entries.length})
-                </ClientChip>
-              ))}
+            <FilterBar>
+              <FilterLabel htmlFor="seller-report-search">
+                Filtrar vendas:
+              </FilterLabel>
+              <ClientSearchFilter
+                id="seller-report-search"
+                groups={clientGroups}
+                value={validSellerKey}
+                onChange={(nextKey) => setSellerFilterKey(nextKey)}
+                allowAll
+                allLabel="Todos os clientes"
+                totalCount={salesList.length}
+                placeholder="Buscar cliente..."
+                ariaLabel="Filtrar vendas por cliente"
+              />
             </FilterBar>
           )}
 
@@ -1333,7 +1624,97 @@ export const SalesReport = ({
         </PreviewBox>
       )}
 
+      {viewingOrder && (
+        <ViewingOrderBanner role="status">
+          <div>
+            Visualizando pedido salvo <OrderNumberBadge>{viewingOrder.orderNumber}</OrderNumberBadge>
+            {viewingOrder.clientName ? ` · Cliente: ${viewingOrder.clientName}` : ''} ·{' '}
+            {viewingOrder.dateStr}
+          </div>
+          <ClearButton type="button" onClick={() => setViewingOrderId(null)}>
+            Voltar para lista atual
+          </ClearButton>
+        </ViewingOrderBanner>
+      )}
+
       {actionNotice && <Notice role="status">{actionNotice}</Notice>}
+
+      <OrdersSection>
+        <OrdersHeader>
+          <OrdersTitle>
+            <History size={18} />
+            Pedidos Salvos ({savedOrders.length})
+          </OrdersTitle>
+          {savedOrders.length > 0 && (
+            <ClientSearchFilter
+              id="saved-orders-client-filter"
+              groups={savedOrderClientGroups}
+              value={validOrdersClientFilter}
+              onChange={(nextKey) => setOrdersClientFilter(nextKey)}
+              allowAll
+              allLabel="Todos os clientes"
+              totalCount={savedOrders.length}
+              placeholder="Buscar pedido por cliente..."
+              ariaLabel="Filtrar pedidos salvos por cliente"
+            />
+          )}
+        </OrdersHeader>
+
+        {ordersLoading ? (
+          <ModeHint>Carregando pedidos salvos...</ModeHint>
+        ) : savedOrders.length === 0 ? (
+          <ModeHint>
+            Nenhum pedido salvo ainda. Adicione itens na lista acima e clique em &ldquo;Salvar Pedido&rdquo; para gerar o número do pedido vinculado ao cliente.
+          </ModeHint>
+        ) : (
+          <OrdersList>
+            {filteredSavedOrders.map((order) => {
+              const isViewing = order.id === viewingOrderId;
+              return (
+                <OrderCardRow key={order.id} $active={isViewing}>
+                  <OrderCardInfo>
+                    <strong>
+                      <OrderNumberBadge>{order.orderNumber}</OrderNumberBadge>
+                      {order.clientName || 'Sem cliente'}
+                    </strong>
+                    <span>
+                      {order.dateStr} · {order.summary?.totalUnits || 0}{' '}
+                      {(order.summary?.totalUnits || 0) === 1 ? 'peça' : 'peças'} ·{' '}
+                      {order.entries?.length || 0}{' '}
+                      {(order.entries?.length || 0) === 1 ? 'item' : 'itens'}
+                    </span>
+                  </OrderCardInfo>
+                  <ListItemRight>
+                    <SaleBadge>{formatCurrency(order.summary?.totalSalePrice || 0)}</SaleBadge>
+                    <EditBtn
+                      type="button"
+                      $active={isViewing}
+                      aria-label={`Ver pedido ${order.orderNumber}`}
+                      title="Abrir este pedido nos relatórios acima"
+                      onClick={() => setViewingOrderId(isViewing ? null : order.id)}
+                    >
+                      <Eye size={15} />
+                    </EditBtn>
+                    {onDeleteSavedOrder && (
+                      <RemoveBtn
+                        type="button"
+                        aria-label={`Excluir pedido ${order.orderNumber}`}
+                        title="Excluir pedido salvo"
+                        onClick={() => {
+                          if (viewingOrderId === order.id) setViewingOrderId(null);
+                          onDeleteSavedOrder(order.id);
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </RemoveBtn>
+                    )}
+                  </ListItemRight>
+                </OrderCardRow>
+              );
+            })}
+          </OrdersList>
+        )}
+      </OrdersSection>
 
       {isAdmin && printModalType && (
         <PrintImageModal

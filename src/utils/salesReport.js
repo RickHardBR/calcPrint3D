@@ -338,6 +338,7 @@ export const copyTextToClipboard = async (text) => {
 export const generateClientReportText = ({
   entries = [],
   clientName = '',
+  orderNumber = '',
   dateStr = '',
   sellerProfile = {},
   clientFilamentMultiplier = 1,
@@ -349,6 +350,10 @@ export const generateClientReportText = ({
     `${brandName} — Orçamento / Lista de Venda`,
     `Data: ${dateStr || new Date().toLocaleDateString('pt-BR')}`,
   ];
+
+  if (orderNumber.trim()) {
+    lines.push(`Pedido: ${orderNumber.trim()}`);
+  }
 
   if (metaParts.length > 0) {
     lines.push(`Contato: ${metaParts.join(' | ')}`);
@@ -415,6 +420,7 @@ export const generateClientReportText = ({
 export const generateSellerReportText = ({
   entries = [],
   clientName = '',
+  orderNumber = '',
   dateStr = '',
   sellerProfile = {},
 }) => {
@@ -425,6 +431,10 @@ export const generateSellerReportText = ({
     `${brandName} — Relatório Interno do Vendedor`,
     `Data: ${dateStr || new Date().toLocaleDateString('pt-BR')}`,
   ];
+
+  if (orderNumber.trim()) {
+    lines.push(`Pedido: ${orderNumber.trim()}`);
+  }
 
   if (metaParts.length > 0) {
     lines.push(`Emissor: ${metaParts.join(' | ')}`);
@@ -599,6 +609,7 @@ export const generatePrintableReportHtml = ({
   type = 'client',
   entries = [],
   clientName = '',
+  orderNumber = '',
   dateStr = '',
   sellerProfile = {},
   attachmentImage = null,
@@ -607,6 +618,7 @@ export const generatePrintableReportHtml = ({
   const summary = summarizeSalesEntries(entries);
   const date = escapeHtml(dateStr || new Date().toLocaleDateString('pt-BR'));
   const cleanClient = clientName.trim();
+  const cleanOrderNumber = orderNumber.trim();
   const isSeller = type === 'seller';
   const brandName = getReportBrandName(sellerProfile);
   const customBranding = hasCustomBranding(sellerProfile);
@@ -837,6 +849,7 @@ export const generatePrintableReportHtml = ({
     </div>
     <div class="meta">
       <div><strong>Data:</strong> ${date}</div>
+      ${cleanOrderNumber ? `<div><strong>Pedido:</strong> ${escapeHtml(cleanOrderNumber)}</div>` : ''}
       ${cleanClient ? `<div><strong>Cliente:</strong> ${escapeHtml(cleanClient)}</div>` : ''}
     </div>
   </div>

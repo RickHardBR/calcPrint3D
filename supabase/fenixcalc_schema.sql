@@ -166,6 +166,7 @@ create table if not exists public.fenixcalc_quotes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   client_id uuid references public.fenixcalc_clients(id) on delete set null,
+  order_number text not null default '',
   client_name text not null default '',
   status text not null default 'rascunho'
     check (status in ('rascunho', 'enviado', 'aprovado', 'producao', 'concluido', 'cancelado')),
