@@ -306,6 +306,146 @@ export const createSavedOrder = async ({
   return { data: savedOrder, error: null };
 };
 
+export const updateSavedOrder = async ({
+  orderId,
+  orderNumber = '',
+  userId,
+  clientName = '',
+  entries = [],
+  notes = '',
+  existingOrders = [],
+}) => {
+  if (!orderId) {
+    return { data: null, error: new Error('Pedido inválido.') };
+  }
+  if (!entries || entries.length === 0) {
+    return {
+      data: null,
+      error: new Error('O pedido precisa ter pelo menos uma peça para ser salvo.'),
+    };
+  }
+
+  const summary = summarizeSalesEntries(entries);
+  const cleanClient = (clientName || entries[0]?.clientName || '').trim();
+  const previousOrder = existingOrders.find((o) => o.id === orderId);
+  const resolvedOrderNumber =
+    orderNumber || previousOrder?.orderNumber || formatOrderNumber(1);
+  const quoteDate = previousOrder?.quoteDate || new Date().toISOString().slice(0, 10);
+  const dateStr = previousOrder?.dateStr || new Date().toLocaleDateString('pt-BR');
+
+  const localUpdatedOrder = {
+    id: orderId,
+    orderNumber: resolvedOrderNumber,
+    clientName: cleanClient,
+    status: previousOrder?.status || 'rascunho',
+    quoteDate,
+    dateStr,
+    notes: notes.trim(),
+    entries,
+    summary,
+    createdAt: previousOrder?.createdAt || new Date().toISOString(),
+  };
+
+  if (!supabase || !userId || String(orderId).startsWith('local-')) {
+    const nextLocal = existingOrders.map((o) => (o.id === orderId ? localUpdatedOrder : o));
+    saveLocalOrders(nextLocal);
+    return { data: localUpdatedOrder, error: null };
+  }
+
+  const { data: quote, error: quoteError } = await supabase
+    .from('fenixcalc_quotes')
+    .update({
+      client_name: cleanClient,
+      notes: notes.trim(),
+      total_weight_grams: Number(summary.totalWeightGrams.toFixed(2)),
+      total_print_minutes: Math.round(summary.totalPrintMinutes),
+      total_production_cost: Number(summary.totalProductionCost.toFixed(2)),
+      total_additional_items: Number(summary.totalAdditionalItems.toFixed(2)),
+      total_profit: Number(summary.totalProfit.toFixed(2)),
+      total_sale_price: Number(summary.totalSalePrice.toFixed(2)),
+    })
+    .eq('id', orderId)
+    .eq('user_id', userId)
+    .select('*')
+    .single();
+
+  if (quoteError || !quote) {
+    return { data: null, error: quoteError || new Error('Erro ao atualizar o pedido.') };
+  }
+
+  const { error: deleteItemsError } = await supabase
+    .from('fenixcalc_quote_items')
+    .delete()
+    .eq('quote_id', orderId)
+    .eq('user_id', userId);
+
+  if (deleteItemsError) {
+    return { data: null, error: deleteItemsError };
+  }
+
+  const itemsPayload = entries.map((entry) => ({
+    quote_id: quote.id,
+    user_id: userId,
+    name: entry.name || 'Peça 3D',
+    quantity: Math.max(1, Number(entry.quantity) || 1),
+    print_weight_grams: Number(entry.printWeightGrams) || 0,
+    print_time_hours: Math.floor(Number(entry.printTimeHours) || 0),
+    print_time_minutes: Math.floor(Number(entry.printTimeMinutes) || 0),
+    printer_name: entry.printerName || '',
+    power_watts: Number(entry.powerW) || 0,
+    filament_brand: entry.filamentBrandName || '',
+    filament_type: entry.filamentTypeName || '',
+    filament_name: '',
+    filament_price_per_kg: Number(entry.filamentPriceKg) || 0,
+    uf: entry.selectedUF || '',
+    distributor: entry.selectedDistribuidora || '',
+    kwh_price: Number(entry.energyTariff) || 0,
+    profit_margin_percent: Number(entry.profitMargin) || 0,
+    unit_filament_cost: Number(entry.unitCosts?.filamentCost) || 0,
+    unit_energy_cost: Number(entry.unitCosts?.energyCost) || 0,
+    unit_machine_cost: Number(entry.unitCosts?.machineCost) || 0,
+    unit_production_cost: Number(entry.unitCosts?.totalProductionCost) || 0,
+    unit_profit: Number(entry.unitCosts?.profitValue) || 0,
+    unit_sale_price: Number(entry.unitCosts?.suggestedPrice) || 0,
+    total_sale_price: Number(entry.totals?.salePrice) || 0,
+  }));
+
+  const { data: insertedItems, error: itemsError } = await supabase
+    .from('fenixcalc_quote_items')
+    .insert(itemsPayload)
+    .select('*');
+
+  if (itemsError) {
+    return { data: null, error: itemsError };
+  }
+
+  const extrasPayload = [];
+  (insertedItems || []).forEach((dbItem, idx) => {
+    const sourceEntry = entries[idx];
+    if (Array.isArray(sourceEntry?.additionalItems)) {
+      sourceEntry.additionalItems.forEach((ex) => {
+        extrasPayload.push({
+          quote_item_id: dbItem.id,
+          user_id: userId,
+          description: ex.description || '',
+          quantity: Number(ex.quantity) || 1,
+          unit_price: Number(ex.unitPrice) || 0,
+          total_price: Number(ex.total) || 0,
+        });
+      });
+    }
+  });
+
+  if (extrasPayload.length > 0) {
+    await supabase.from('fenixcalc_quote_additional_items').insert(extrasPayload);
+  }
+
+  const updatedOrder = mapDbQuoteToOrder(quote, insertedItems || [], extrasPayload);
+  const nextOrders = existingOrders.map((o) => (o.id === orderId ? updatedOrder : o));
+  saveLocalOrders(nextOrders);
+  return { data: updatedOrder, error: null };
+};
+
 export const deleteSavedOrder = async (orderId, userId) => {
   const local = loadLocalOrders().filter((o) => o.id !== orderId);
   saveLocalOrders(local);

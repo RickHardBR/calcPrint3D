@@ -751,7 +751,10 @@ export const SalesReport = ({
   clientFilamentMultiplier = 1,
   savedOrders = [],
   ordersLoading = false,
+  editingOrder = null,
   onSaveOrder,
+  onStartEditSavedOrder,
+  onCancelEditSavedOrder,
   onDeleteSavedOrder,
 }) => {
   const [localPieceName, setLocalPieceName] = useState('');
@@ -958,9 +961,13 @@ export const SalesReport = ({
         setViewingOrderId(null);
         setListClientFilter('__all__');
         setActionNotice(
-          `Pedido ${res.data.orderNumber} salvo${
-            res.data.clientName ? ` para ${res.data.clientName}` : ''
-          }! Lista de vendas limpa automaticamente.`
+          res.isUpdate
+            ? `Pedido ${res.data.orderNumber} atualizado com sucesso${
+                res.data.clientName ? ` (${res.data.clientName})` : ''
+              }! Lista de vendas limpa automaticamente.`
+            : `Pedido ${res.data.orderNumber} salvo${
+                res.data.clientName ? ` para ${res.data.clientName}` : ''
+              }! Lista de vendas limpa automaticamente.`
         );
       }
     } finally {
@@ -1197,6 +1204,21 @@ export const SalesReport = ({
         </FormActionButtons>
       </ControlsRow>
 
+      {editingOrder && (
+        <ViewingOrderBanner role="status">
+          <div>
+            Editando pedido salvo <OrderNumberBadge>{editingOrder.orderNumber}</OrderNumberBadge>
+            {editingOrder.clientName ? ` · Cliente: ${editingOrder.clientName}` : ''} — altere, adicione ou remova itens abaixo e clique em{' '}
+            <strong>Atualizar Pedido {editingOrder.orderNumber}</strong>.
+          </div>
+          {onCancelEditSavedOrder && (
+            <ClearButton type="button" onClick={onCancelEditSavedOrder}>
+              Cancelar edição
+            </ClearButton>
+          )}
+        </ViewingOrderBanner>
+      )}
+
       {salesList.length > 0 ? (
         <ListCard>
           <ListHeader>
@@ -1217,9 +1239,11 @@ export const SalesReport = ({
                   <Save size={15} />
                   {savingOrder
                     ? 'Salvando...'
-                    : validListClientFilter !== '__all__'
-                      ? 'Salvar Pedido do Cliente'
-                      : 'Salvar Pedido'}
+                    : editingOrder
+                      ? `Atualizar Pedido ${editingOrder.orderNumber}`
+                      : validListClientFilter !== '__all__'
+                        ? 'Salvar Pedido do Cliente'
+                        : 'Salvar Pedido'}
                 </SaveOrderButton>
               )}
               {validListClientFilter !== '__all__' && onRemoveClientFromList && (
@@ -1686,6 +1710,24 @@ export const SalesReport = ({
                   </OrderCardInfo>
                   <ListItemRight>
                     <SaleBadge>{formatCurrency(order.summary?.totalSalePrice || 0)}</SaleBadge>
+                    {onStartEditSavedOrder && (
+                      <EditBtn
+                        type="button"
+                        $active={editingOrder?.id === order.id}
+                        aria-label={`Editar pedido ${order.orderNumber}`}
+                        title="Carregar este pedido na lista para editar itens"
+                        onClick={() => {
+                          setViewingOrderId(null);
+                          setListClientFilter('__all__');
+                          onStartEditSavedOrder(order);
+                          setActionNotice(
+                            `Pedido ${order.orderNumber} carregado na Lista de Venda para edição.`
+                          );
+                        }}
+                      >
+                        <Pencil size={15} />
+                      </EditBtn>
+                    )}
                     <EditBtn
                       type="button"
                       $active={isViewing}

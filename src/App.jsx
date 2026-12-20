@@ -24,6 +24,7 @@ import {
   createSavedOrder,
   deleteSavedOrder,
   fetchSavedOrders,
+  updateSavedOrder,
 } from './utils/ordersService';
 import { calculateAdditionalItemsTotal } from './utils/additionalItems';
 import {
@@ -405,6 +406,7 @@ function App() {
   const [selectedStockFilamentId, setSelectedStockFilamentId] = useState('');
   const [savedOrders, setSavedOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [editingOrder, setEditingOrder] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -434,6 +436,30 @@ function App() {
   }, [user?.id]);
 
   const handleSaveOrder = async ({ clientName: orderClient, entries, notes, clientKey = null }) => {
+    if (editingOrder) {
+      const res = await updateSavedOrder({
+        orderId: editingOrder.id,
+        orderNumber: editingOrder.orderNumber,
+        userId: user?.id,
+        clientName: orderClient || editingOrder.clientName,
+        entries,
+        notes,
+        existingOrders: savedOrders,
+      });
+      if (!res.error && res.data) {
+        setSavedOrders((prev) =>
+          prev.map((order) => (order.id === editingOrder.id ? res.data : order))
+        );
+        setSalesList([]);
+        persistSalesList([]);
+        setEditingOrder(null);
+        setEditingSaleId(null);
+        setPieceName('');
+        setPieceQuantity('1');
+      }
+      return { ...res, isUpdate: true };
+    }
+
     const res = await createSavedOrder({
       userId: user?.id,
       clientName: orderClient,
@@ -457,13 +483,46 @@ function App() {
       setPieceName('');
       setPieceQuantity('1');
     }
-    return res;
+    return { ...res, isUpdate: false };
+  };
+
+  const handleStartEditSavedOrder = (order) => {
+    if (!order) return;
+    const loadedEntries = Array.isArray(order.entries)
+      ? order.entries.map((entry, idx) => ({
+          ...entry,
+          id: entry.id || `${order.id}-${idx}-${Date.now()}`,
+        }))
+      : [];
+    setSalesList(loadedEntries);
+    persistSalesList(loadedEntries);
+    setClientName(order.clientName || '');
+    setEditingSaleId(null);
+    setEditingOrder({
+      id: order.id,
+      orderNumber: order.orderNumber,
+      clientName: order.clientName || '',
+    });
+  };
+
+  const handleCancelEditSavedOrder = () => {
+    setEditingOrder(null);
+    setEditingSaleId(null);
+    setSalesList([]);
+    persistSalesList([]);
+    setPieceName('');
+    setPieceQuantity('1');
   };
 
   const handleDeleteSavedOrder = async (orderId) => {
     const res = await deleteSavedOrder(orderId, user?.id);
     if (!res.error) {
       setSavedOrders((prev) => prev.filter((order) => order.id !== orderId));
+      if (editingOrder?.id === orderId) {
+        setEditingOrder(null);
+        setSalesList([]);
+        persistSalesList([]);
+      }
     }
     return res;
   };
@@ -1252,7 +1311,10 @@ function App() {
           clientFilamentMultiplier={clientFilamentMultiplier}
           savedOrders={savedOrders}
           ordersLoading={ordersLoading}
+          editingOrder={editingOrder}
           onSaveOrder={handleSaveOrder}
+          onStartEditSavedOrder={handleStartEditSavedOrder}
+          onCancelEditSavedOrder={handleCancelEditSavedOrder}
           onDeleteSavedOrder={handleDeleteSavedOrder}
         />
           </>
